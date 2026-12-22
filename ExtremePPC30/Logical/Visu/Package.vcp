@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?AutomationStudio Version="6.7.0.187"?>
+<Project xmlns="http://br-automation.co.at/AS/VC/Project">
+  <Property Name="Backlight" Value="False"/>
+  <Property Name="BeepKey" Value="False"/>
+  <Property Name="BeepKeyDuration" Value="100"/>
+  <Property Name="BeepKeyDurationDatapoint" Value="None"/>
+  <Property Name="BeepKeyFrequency" Value="750"/>
+  <Property Name="BeepKeyFrequencyDatapoint" Value="None"/>
+  <Property Name="BeepKeyMuteDatapoint" Value="None"/>
+  <Property Name="BeepTouch" Value="False"/>
+  <Property Name="BeepTouchDuration" Value="100"/>
+  <Property Name="BeepTouchDurationDatapoint" Value="None"/>
+  <Property Name="BeepTouchFrequency" Value="750"/>
+  <Property Name="BeepTouchFrequencyDatapoint" Value="None"/>
+  <Property Name="BeepTouchMuteDatapoint" Value="None"/>
+  <Property Name="CalibrationDatapoint" Value="None"/>
+  <Property Name="CalibrationStateDatapoint" Value="None"/>
+  <Property Name="ColorMode" Value="32Bit"/>
+  <Property Name="ConfigureTemplate" Value="0"/>
+  <Property Name="ConnectionErrorPage" Value="None"/>
+  <Property Name="DefaultKeyLevelNumeric" Value="None"/>
+  <Property Name="DefaultKeyLevelString" Value="None"/>
+  <Property Name="DefaultLanguage" Value="en"/>
+  <Property Name="DefaultPage" Value="Source[local].Page[Canvas]"/>
+  <Property Name="DefaultStyleSheet" Value="Source[local].StyleSheet[Default]"/>
+  <Property Name="FocusControlDatapoint" Value="None"/>
+  <Property Name="FontAntialiasing" Value="On"/>
+  <Property Name="HelpControlDatapoint" Value="None"/>
+  <Property Name="IPAddressDatapoint" Value="None"/>
+  <Property Name="KeyLevelChangeDatapoint" Value="None"/>
+  <Property Name="KeyLevelCurrentDatapoint" Value="None"/>
+  <Property Name="KeyMatrix" Value="None"/>
+  <Property Name="KeyRepeatDelay" Value="300"/>
+  <Property Name="KeyRepeatRate" Value="50"/>
+  <Property Name="LEDMatrix" Value="None"/>
+  <Property Name="LanguageChangeDatapoint" Value="None"/>
+  <Property Name="LanguageCurrentDatapoint" Value="None"/>
+  <Property Name="LifeSignDatapoint" Value="None"/>
+  <Property Name="ManualStart" Value="False"/>
+  <Property Name="PageChangeDatapoint" Value="None"/>
+  <Property Name="PageCurrentDatapoint" Value="None"/>
+  <Property Name="ScreenSaver_Activate" Value="False"/>
+  <Property Name="TargetResourceRoot" Value=""/>
+  <Property Name="TextLengthOverrunBackColor" Value="None"/>
+  <Property Name="TextLengthOverrunCut" Value="False"/>
+  <Property Name="TextLengthOverrunForeColor" Value="None"/>
+  <Property Name="TouchPadCancel" Value="Default"/>
+  <Property Name="VCCVersion" Value="9"/>
+  <Property Name="WheelCountDatapoint" Value="None"/>
+  <Property Name="WheelEnterDatapoint" Value="None"/>
+  <SourceFiles>
+    <Source File="TextGroups\Languages.txtgrp"/>
+    <Source File="Fonts\Default.fninfo"/>
+    <Source File="Pages\Canvas.page"/>
+    <Source File="StyleSheets\Default.vcs"/>
+    <Source File="VirtualKeys.vcvk"/>
+    <Source File="Palette.vcr"/>
+  </SourceFiles>
+</Project>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?AutomationStudio Version="6.7.0.187"?>
+<StyleSheet xmlns="http://br-automation.co.at/AS/VC/Project" Name="Default">
+  <Property Name="Description" Value="Default Stylesheet"/>
+  <StyleGroup ClassId="0x00000400">
+    <Property Name="DefaultStyleClass" Value="Source[relative:StyleGroup].StyleClass[Default]"/>
+    <Property Name="Description" Value="Stylesheets for Pages"/>
+    <StyleClass Name="Default">
+      <Property Name="BackColor" Value="0"/>
+      <Property Name="ColorDatapoint" Value="None"/>
+      <Property Name="Description" Value="Default Stylesheet for Page"/>
+      <Property Name="EditBackColor" Value="0"/>
+      <Property Name="EditColorDatapoint" Value="None"/>
+      <Property Name="EditForeColor" Value="15"/>
+      <Property Name="FocusBackColor" Value="0"/>
+      <Property Name="FocusColorDatapoint" Value="None"/>
+      <Property Name="FocusForeColor" Value="15"/>
+      <Property Name="ForeColor" Value="15"/>
+      <Property Name="HelpBackColor" Value="0"/>
+      <Property Name="HelpColorDatapoint" Value="None"/>
+      <Property Name="HelpForeColor" Value="15"/>
+      <Property Name="LockPage" Value="False"/>
+      <Property Name="LockedBackColor" Value="0"/>
+      <Property Name="LockedColorDatapoint" Value="None"/>
+      <Property Name="LockedForeColor" Value="7"/>
+    </StyleClass>
+  </StyleGroup>
+</StyleSheet>

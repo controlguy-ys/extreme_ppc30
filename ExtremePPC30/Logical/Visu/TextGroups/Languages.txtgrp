@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?AutomationStudio Version="6.7.0.187"?>
+<TextGroup xmlns="http://br-automation.co.at/AS/VC/Project" Name="Languages">
+  <Property Name="Description" Value="Languages"/>
+  <Property Name="Index" Value="0"/>
+  <TextSnippets/>
+  <TextLayer LanguageId="en">
+    <Text ID="1" Value="English"/>
+  </TextLayer>
+  <IndexMap>
+    <Index ID="1" Value="0"/>
+  </IndexMap>
+</TextGroup>

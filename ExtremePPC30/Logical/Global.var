@@ -1,0 +1,5 @@
+VAR
+	gPpcUi : PpcUiStatus_typ;
+	gDoom : DoomStatus_typ;
+	gDoomInput : DoomInput_typ;
+END_VAR

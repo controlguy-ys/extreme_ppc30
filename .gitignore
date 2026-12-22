@@ -1,0 +1,30 @@
+# Automation Studio generated build artifacts and local state
+**/Temp/
+**/Binaries/
+**/Diagnosis/
+**/Logical/Libraries/**/SG3/
+**/Logical/Libraries/**/SG4/*.a
+**/*.isopen
+**/*.set
+**/*.bak
+**/*.tmp
+**/*.log
+.asx/
+
+# Do not commit copyrighted WAD files or raw captures
+*.wad
+*.WAD
+*.mp4
+*.avi
+*.mkv
+
+# Python cache
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

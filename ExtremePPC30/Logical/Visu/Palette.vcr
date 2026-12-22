@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?AutomationStudio Version="6.7.0.187"?>
+<Palette xmlns="http://br-automation.co.at/AS/VC/Project">
+  <PaletteColor Index="0" Value="#000000"/>
+  <PaletteColor Index="1" Value="#0000AA"/>
+  <PaletteColor Index="2" Value="#00AA00"/>
+  <PaletteColor Index="3" Value="#006EDC"/>
+  <PaletteColor Index="4" Value="#AA0000"/>
+  <PaletteColor Index="5" Value="#AA00AA"/>
+  <PaletteColor Index="6" Value="#96787F"/>
+  <PaletteColor Index="7" Value="#AAAAAA"/>
+  <PaletteColor Index="8" Value="#7F7F7F"/>
+  <PaletteColor Index="9" Value="#6E6EC5"/>
+  <PaletteColor Index="10" Value="#00FF05"/>
+  <PaletteColor Index="11" Value="#00AAFF"/>
+  <PaletteColor Index="12" Value="#AA0085"/>
+  <PaletteColor Index="13" Value="#AA00FF"/>
+  <PaletteColor Index="14" Value="#F0F05F"/>
+  <PaletteColor Index="15" Value="#FFFFFF"/>
+</Palette>
