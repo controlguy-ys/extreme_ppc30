@@ -20,6 +20,20 @@
  *   IGraphicContext::DrawBlitColorToColor -> VISAPI VA_BlitBitmap.
  */
 
+enum
+{
+	PPC_MAX_DIRTY_RECTS = 16U,
+	PPC_TOTAL_PIXELS = (PPC_LCD_W * PPC_LCD_H)
+};
+
+typedef struct
+{
+	unsigned long x0;
+	unsigned long y0;
+	unsigned long x1;
+	unsigned long y1;
+} ppc_dirty_rect_t;
+
 static unsigned long s_back_fb[PPC_LCD_W * PPC_LCD_H] __attribute__((aligned(64)));
 static sVCBitmap s_bmp;
 static VCHANDLE s_vc_handle = 0UL;
@@ -28,6 +42,11 @@ static unsigned char s_direct_active = 0U;
 static unsigned char s_prev_vnc_connected = 0U;
 static unsigned char s_vnc_just_connected = 0U;
 static unsigned long s_last_blit_us = 0UL;
+static ppc_dirty_rect_t s_dirty_rects[PPC_MAX_DIRTY_RECTS];
+static unsigned int s_dirty_count = 0U;
+static unsigned char s_dirty_full = 1U;
+static unsigned short s_last_dirty_pct = 100U;
+static unsigned long s_last_dirty_chunks = 0UL;
 
 static unsigned long get_ticks_us(void)
 {
@@ -258,6 +277,10 @@ void PpcHalDisp_Init(void)
 	s_prev_vnc_connected = 0U;
 	s_vnc_just_connected = 0U;
 	s_last_blit_us = 0UL;
+	s_dirty_count = 0U;
+	s_dirty_full = 1U;
+	s_last_dirty_pct = 100U;
+	s_last_dirty_chunks = 0UL;
 }
 
 void PpcHalDisp_Exit(void)
@@ -266,6 +289,70 @@ void PpcHalDisp_Exit(void)
 	s_direct_active = 0U;
 	s_prev_vnc_connected = 0U;
 	s_vnc_just_connected = 0U;
+	s_dirty_count = 0U;
+	s_dirty_full = 1U;
+	s_last_dirty_pct = 100U;
+	s_last_dirty_chunks = 0UL;
+}
+
+void PpcHalDisp_BeginFrame(void)
+{
+	s_dirty_count = 0U;
+}
+
+void PpcHalDisp_AddDirtyRect(signed long x, signed long y, signed long w, signed long h)
+{
+	signed long x0 = x;
+	signed long y0 = y;
+	signed long x1 = x + w - 1;
+	signed long y1 = y + h - 1;
+	unsigned long ax0;
+	unsigned long ax1;
+
+	if ((s_dirty_full != 0U) || (w <= 0) || (h <= 0))
+	{
+		return;
+	}
+	if ((x1 < 0) || (y1 < 0) || (x0 >= (signed long)PPC_LCD_W) || (y0 >= (signed long)PPC_LCD_H))
+	{
+		return;
+	}
+	if (x0 < 0) x0 = 0;
+	if (y0 < 0) y0 = 0;
+	if (x1 >= (signed long)PPC_LCD_W) x1 = (signed long)PPC_LCD_W - 1;
+	if (y1 >= (signed long)PPC_LCD_H) y1 = (signed long)PPC_LCD_H - 1;
+
+	/* Align horizontal bounds to 16 px (64 B) for VFPv3 burst transfers */
+	ax0 = ((unsigned long)x0) & ~15UL;
+	ax1 = (((unsigned long)x1) + 16UL) & ~15UL;
+	if (ax1 > PPC_LCD_W) ax1 = PPC_LCD_W;
+	if (ax1 <= ax0) return;
+
+	if (s_dirty_count >= (unsigned int)PPC_MAX_DIRTY_RECTS)
+	{
+		s_dirty_full = 1U;
+		return;
+	}
+	s_dirty_rects[s_dirty_count].x0 = ax0;
+	s_dirty_rects[s_dirty_count].y0 = (unsigned long)y0;
+	s_dirty_rects[s_dirty_count].x1 = ax1 - 1UL;
+	s_dirty_rects[s_dirty_count].y1 = (unsigned long)y1;
+	s_dirty_count++;
+}
+
+void PpcHalDisp_InvalidateDirty(void)
+{
+	s_dirty_full = 1U;
+}
+
+unsigned short PpcHalDisp_GetLastDirtyPct(void)
+{
+	return s_last_dirty_pct;
+}
+
+unsigned long PpcHalDisp_GetLastDirtyChunks(void)
+{
+	return s_last_dirty_chunks;
 }
 
 unsigned long *PpcHalDisp_GetBackBuffer(void)
@@ -396,6 +483,13 @@ unsigned short PpcHalDisp_PresentRect(unsigned long x0, unsigned long y0,
 			}
 
 			s_direct_active = 1U;
+			if ((fx0 == 0UL) && (fy0 == 0UL) && (fbytes == PPC_LCD_PITCH_BYTES) && (fy1 == (PPC_LCD_H - 1UL)))
+			{
+				s_dirty_full = 0U;
+				s_dirty_count = 0U;
+				s_last_dirty_chunks = (unsigned long)(PPC_TOTAL_PIXELS / 16U);
+				s_last_dirty_pct = 100U;
+			}
 			s_last_blit_us = get_ticks_us() - t0;
 			(void)VA_Srelease(1, s_vc_handle);
 			return 0U;
@@ -407,6 +501,13 @@ unsigned short PpcHalDisp_PresentRect(unsigned long x0, unsigned long y0,
 			if (gc_st == 0U)
 			{
 				s_direct_active = 1U;
+				if ((x0 == 0UL) && (y0 == 0UL) && (x1 == PPC_LCD_W) && (y1 == (PPC_LCD_H - 1UL)))
+				{
+					s_dirty_full = 0U;
+					s_dirty_count = 0U;
+					s_last_dirty_chunks = (unsigned long)(PPC_TOTAL_PIXELS / 16U);
+					s_last_dirty_pct = 100U;
+				}
 				s_last_blit_us = get_ticks_us() - t0;
 				(void)VA_Srelease(1, s_vc_handle);
 				return 0U;
@@ -426,9 +527,222 @@ unsigned short PpcHalDisp_PresentRect(unsigned long x0, unsigned long y0,
 	st = VA_BlitBitmap(1, s_vc_handle, (unsigned long)&s_bmp,
 		0, (signed long)y0, 0, 0, 0, 0, 0UL);
 	s_bmp.vpData = (unsigned long)&s_back_fb[0];
+	if ((st == 0U) && (x0 == 0UL) && (y0 == 0UL) && (x1 == PPC_LCD_W) && (y1 == (PPC_LCD_H - 1UL)))
+	{
+		s_dirty_full = 0U;
+		s_dirty_count = 0U;
+		s_last_dirty_chunks = (unsigned long)(PPC_TOTAL_PIXELS / 16U);
+		s_last_dirty_pct = 100U;
+	}
 	s_last_blit_us = get_ticks_us() - t0;
 	(void)VA_Srelease(1, s_vc_handle);
 	return st;
+}
+
+unsigned short PpcHalDisp_PresentDirty(void)
+{
+	unsigned short st;
+	unsigned long t0;
+	unsigned int i;
+#if defined(__arm__)
+	unsigned long y;
+#endif
+
+	if (ensure_vc_handle() == 0)
+	{
+		return 100U;
+	}
+
+	st = VA_Saccess(1, s_vc_handle);
+	if (st != 0U)
+	{
+		/* Never call VA_Srelease if VA_Saccess did not succeed */
+		return st;
+	}
+
+	t0 = get_ticks_us();
+
+#if defined(__arm__)
+	if (s_is_arsim == 0U)
+	{
+		hal_arm_targets_t tgt;
+		if (resolve_arm_targets(&tgt) != 0)
+		{
+			unsigned char vnc_now = tgt.vnc_connected;
+			unsigned char vnc_full = ((vnc_now != 0U) && (s_prev_vnc_connected == 0U)) ? 1U : 0U;
+			unsigned char force_full = ((s_dirty_full != 0U) || (vnc_full != 0U)) ? 1U : 0U;
+
+			s_vnc_just_connected = vnc_full;
+			s_prev_vnc_connected = vnc_now;
+
+			if (force_full != 0U)
+			{
+				PpcHalDisp_FastBurstCopy64(tgt.pHwFB, s_back_fb, PPC_LCD_FB_BYTES);
+				if ((vnc_now != 0U) && (tgt.pVncFB != 0))
+				{
+					PpcHalDisp_FastBurstCopy64(tgt.pVncFB, s_back_fb, PPC_LCD_FB_BYTES);
+				}
+				if ((vnc_now != 0U) && (tgt.vnc_drv != 0) && (tgt.vnc_node != 0))
+				{
+					signed long *dirty = (signed long *)((unsigned char *)tgt.pObj + 0x7c8);
+					signed long saved[4];
+					saved[0] = dirty[0]; saved[1] = dirty[1]; saved[2] = dirty[2]; saved[3] = dirty[3];
+					dirty[0] = 0;
+					dirty[1] = 0;
+					dirty[2] = (signed long)(PPC_LCD_W - 1UL);
+					dirty[3] = (signed long)(PPC_LCD_H - 1UL);
+					(void)((hal_gc_u32_fn)tgt.vnc_drv[4])(tgt.vnc_drv, tgt.vnc_node[6]);
+					dirty[0] = saved[0]; dirty[1] = saved[1]; dirty[2] = saved[2]; dirty[3] = saved[3];
+				}
+				s_last_dirty_chunks = (unsigned long)(PPC_TOTAL_PIXELS / 16U);
+				s_last_dirty_pct = 100U;
+			}
+			else if (s_dirty_count > 0U)
+			{
+				unsigned long dirty_pixels = 0UL;
+				unsigned long min_x = PPC_LCD_W;
+				unsigned long min_y = PPC_LCD_H;
+				unsigned long max_x = 0UL;
+				unsigned long max_y = 0UL;
+
+				/* Pass 1: flush all explicit dirty rects straight to write-only AM335x DMA FB */
+				for (i = 0U; i < s_dirty_count; i++)
+				{
+					const ppc_dirty_rect_t *r = &s_dirty_rects[i];
+					unsigned long span_w = r->x1 - r->x0 + 1UL;
+					unsigned long span_bytes = span_w * 4UL;
+					unsigned long rows = r->y1 - r->y0 + 1UL;
+
+					for (y = r->y0; y <= r->y1; y++)
+					{
+						unsigned long off = (y * PPC_LCD_W) + r->x0;
+						PpcHalDisp_FastBurstCopy64(tgt.pHwFB + off, s_back_fb + off, span_bytes);
+					}
+					dirty_pixels += span_w * rows;
+					if (r->x0 < min_x) min_x = r->x0;
+					if (r->x1 > max_x) max_x = r->x1;
+					if (r->y0 < min_y) min_y = r->y0;
+					if (r->y1 > max_y) max_y = r->y1;
+				}
+
+				/* Pass 2: atomic VNC mirror + single union dirty notification per frame */
+				if ((vnc_now != 0U) && (tgt.pVncFB != 0))
+				{
+					for (i = 0U; i < s_dirty_count; i++)
+					{
+						const ppc_dirty_rect_t *r = &s_dirty_rects[i];
+						unsigned long span_bytes = (r->x1 - r->x0 + 1UL) * 4UL;
+						for (y = r->y0; y <= r->y1; y++)
+						{
+							unsigned long off = (y * PPC_LCD_W) + r->x0;
+							PpcHalDisp_FastBurstCopy64(tgt.pVncFB + off, s_back_fb + off, span_bytes);
+						}
+					}
+					if ((tgt.vnc_drv != 0) && (tgt.vnc_node != 0))
+					{
+						signed long *dirty = (signed long *)((unsigned char *)tgt.pObj + 0x7c8);
+						signed long saved[4];
+						saved[0] = dirty[0]; saved[1] = dirty[1]; saved[2] = dirty[2]; saved[3] = dirty[3];
+						dirty[0] = (signed long)min_x;
+						dirty[1] = (signed long)min_y;
+						dirty[2] = (signed long)max_x;
+						dirty[3] = (signed long)max_y;
+						(void)((hal_gc_u32_fn)tgt.vnc_drv[4])(tgt.vnc_drv, tgt.vnc_node[6]);
+						dirty[0] = saved[0]; dirty[1] = saved[1]; dirty[2] = saved[2]; dirty[3] = saved[3];
+					}
+				}
+
+				s_last_dirty_chunks = dirty_pixels >> 4;
+				if (dirty_pixels == 0UL)
+				{
+					s_last_dirty_pct = 0U;
+				}
+				else
+				{
+					unsigned long pct = (dirty_pixels * 100UL) / (unsigned long)PPC_TOTAL_PIXELS;
+					if (pct == 0UL) pct = 1UL;
+					if (pct > 100UL) pct = 100UL;
+					s_last_dirty_pct = (unsigned short)pct;
+				}
+			}
+			else
+			{
+				s_last_dirty_chunks = 0UL;
+				s_last_dirty_pct = 0U;
+			}
+
+			s_dirty_full = 0U;
+			s_dirty_count = 0U;
+			s_direct_active = 1U;
+			s_last_blit_us = get_ticks_us() - t0;
+			(void)VA_Srelease(1, s_vc_handle);
+			return 0U;
+		}
+		else if (tgt.pGC != 0)
+		{
+			unsigned short gc_st = try_gc_blit(tgt.pGC, s_back_fb, 0UL, PPC_LCD_H);
+			if (gc_st == 0U)
+			{
+				s_dirty_full = 0U;
+				s_dirty_count = 0U;
+				s_last_dirty_chunks = (unsigned long)(PPC_TOTAL_PIXELS / 16U);
+				s_last_dirty_pct = 100U;
+				s_direct_active = 1U;
+				s_last_blit_us = get_ticks_us() - t0;
+				(void)VA_Srelease(1, s_vc_handle);
+				return 0U;
+			}
+		}
+	}
+#endif
+
+	{
+		unsigned long min_y = 0UL;
+		unsigned long max_y = PPC_LCD_H - 1UL;
+
+		if (s_dirty_full == 0U)
+		{
+			if (s_dirty_count == 0U)
+			{
+				s_direct_active = 0U;
+				s_last_dirty_chunks = 0UL;
+				s_last_dirty_pct = 0U;
+				s_last_blit_us = get_ticks_us() - t0;
+				(void)VA_Srelease(1, s_vc_handle);
+				return 0U;
+			}
+			min_y = PPC_LCD_H;
+			max_y = 0UL;
+			for (i = 0U; i < s_dirty_count; i++)
+			{
+				if (s_dirty_rects[i].y0 < min_y) min_y = s_dirty_rects[i].y0;
+				if (s_dirty_rects[i].y1 > max_y) max_y = s_dirty_rects[i].y1;
+			}
+		}
+
+		{
+			unsigned long h = max_y - min_y + 1UL;
+			s_direct_active = 0U;
+			s_bmp.vpData = (unsigned long)&s_back_fb[min_y * PPC_LCD_W];
+			s_bmp.iWidth = (signed long)PPC_LCD_W;
+			s_bmp.iHeight = (signed long)h;
+			st = VA_BlitBitmap(1, s_vc_handle, (unsigned long)&s_bmp,
+				0, (signed long)min_y, 0, 0, 0, 0, 0UL);
+			s_bmp.vpData = (unsigned long)&s_back_fb[0];
+			if (st == 0U)
+			{
+				s_dirty_full = 0U;
+				s_dirty_count = 0U;
+			}
+			s_last_dirty_chunks = (h * PPC_LCD_W) >> 4;
+			s_last_dirty_pct = (unsigned short)((h * 100UL) / PPC_LCD_H);
+			if ((s_last_dirty_pct == 0U) && (h > 0UL)) s_last_dirty_pct = 1U;
+			if (s_last_dirty_pct > 100U) s_last_dirty_pct = 100U;
+		}
+		s_last_blit_us = get_ticks_us() - t0;
+		(void)VA_Srelease(1, s_vc_handle);
+		return st;
+	}
 }
 
 unsigned short PpcHalDisp_PresentFull(void)

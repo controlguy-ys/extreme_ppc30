@@ -3,10 +3,11 @@
 
 #include "PpcUiCore.h"
 
-/* Draws top navigation bar (y=0..55) with tabs, FPS pill, HW/VA mode badge, and B&R PPC30 badge.
- * Returns selected screen index (0..2) if tapped, or active_screen otherwise. */
+/* Draws top navigation bar (y=0..55) with 5 tabs, DT% pill, FPS pill, HW/VA mode badge, and B&R PPC30 badge.
+ * Returns selected screen index (0..4) if tapped, or active_screen otherwise. */
 unsigned short PpcUi_NavBar(ppc_ui_ctx_t *ctx, unsigned short active_screen,
-	unsigned short fps, unsigned char direct_fb);
+	unsigned short fps, unsigned char direct_fb, unsigned short dirty_pct);
+void PpcUi_NavBarUpdateStats(ppc_ui_ctx_t *ctx, unsigned short fps, unsigned short dirty_pct);
 
 void PpcUi_Card(ppc_ui_ctx_t *ctx, signed long x, signed long y,
 	signed long w, signed long h, const char *title);

@@ -19,6 +19,21 @@ TYPE
 		TempC : REAL;
 		PidKp : REAL;
 		LoadPct : REAL;
+		DirtyPct : UINT;
+		ScopePeakHz : REAL;
+		ScopePeakDb : REAL;
+		ScopeCursorHz : REAL;
+		TwinMode : UINT;
+		TwinTcpX : REAL;
+		TwinTcpY : REAL;
+		TwinTcpZ : REAL;
+		TwinTris : UINT;
+		CtrlPlantMode : UINT;
+		CtrlLocked : BOOL;
+		CtrlAngle1Deg : REAL;
+		CtrlAngle2Deg : REAL;
+		CtrlCartX : REAL;
+		CtrlForceN : REAL;
 	END_STRUCT;
 
 	DoomStatus_typ : STRUCT

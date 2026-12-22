@@ -1,21 +1,24 @@
 #include <stdio.h>
+#include "PpcHalDisplay.h"
 #include "PpcUiWidgets.h"
 #include "PpcUiFont.h"
 
 unsigned short PpcUi_NavBar(ppc_ui_ctx_t *ctx, unsigned short active_screen,
-	unsigned short fps, unsigned char direct_fb)
+	unsigned short fps, unsigned char direct_fb, unsigned short dirty_pct)
 {
-	static const char *const s_tabs[3] = { "MONITOR", "SCOPE", "DOOM" };
-	static const signed long s_tab_x[3] = { 12, 148, 268 };
-	static const signed long s_tab_w[3] = { 128, 112, 112 };
+	static const char *const s_tabs[5] = { "MONITOR", "SCOPE", "3D TWIN", "CTRL", "DOOM" };
+	static const signed long s_tab_x[5] = { 10, 132, 234, 356, 450 };
+	static const signed long s_tab_w[5] = { 116, 96, 116, 88, 88 };
 	unsigned short next_screen = active_screen;
+	char dt_buf[24];
 	char fps_buf[24];
+	unsigned long fps_col;
 	unsigned int i;
 
 	PpcUi_FillRect(ctx, 0, 0, (signed long)ctx->w, 55, PPC_COL_NAV);
 	PpcUi_FillRect(ctx, 0, 55, (signed long)ctx->w, 1, PPC_COL_BORDER);
 
-	for (i = 0U; i < 3U; i++)
+	for (i = 0U; i < 5U; i++)
 	{
 		unsigned char active = (active_screen == (unsigned short)i) ? 1U : 0U;
 		unsigned long bg = (active != 0U) ? PPC_COL_ORANGE : PPC_COL_SURFACE2;
@@ -37,12 +40,23 @@ unsigned short PpcUi_NavBar(ppc_ui_ctx_t *ctx, unsigned short active_screen,
 		}
 	}
 
+	/* Dirty-tile percentage pill */
+	if (dirty_pct <= 100U)
+	{
+		unsigned long dt_col = (dirty_pct <= 25U) ? PPC_COL_CYAN :
+			((dirty_pct <= 60U) ? PPC_COL_YELLOW : PPC_COL_ORANGE);
+		snprintf(dt_buf, sizeof(dt_buf), "DT %u%%", (unsigned int)dirty_pct);
+		PpcUi_FillRoundRect(ctx, 572, 12, 96, 32, 6, PPC_COL_SURFACE2);
+		PpcUi_DrawRoundRect(ctx, 572, 12, 96, 32, 6, PPC_COL_BORDER);
+		PpcUiFont_DrawTextCentered(ctx->fb, ctx->w, ctx->h, 572, 12, 96, 32, dt_buf, 2UL, dt_col);
+	}
+
 	/* FPS pill */
 	snprintf(fps_buf, sizeof(fps_buf), "%u FPS", (unsigned int)fps);
+	fps_col = (fps >= 40U) ? PPC_COL_GREEN : ((fps >= 20U) ? PPC_COL_YELLOW : PPC_COL_ORANGE);
 	PpcUi_FillRoundRect(ctx, 676, 12, 112, 32, 6, PPC_COL_SURFACE2);
 	PpcUi_DrawRoundRect(ctx, 676, 12, 112, 32, 6, PPC_COL_BORDER);
-	PpcUiFont_DrawTextCentered(ctx->fb, ctx->w, ctx->h, 676, 12, 112, 32,
-		fps_buf, 2UL, (fps >= 24U) ? PPC_COL_GREEN : PPC_COL_YELLOW);
+	PpcUiFont_DrawTextCentered(ctx->fb, ctx->w, ctx->h, 676, 12, 112, 32, fps_buf, 2UL, fps_col);
 
 	/* HW / VA indicator */
 	PpcUi_FillRoundRect(ctx, 796, 12, 48, 32, 6,
@@ -53,10 +67,34 @@ unsigned short PpcUi_NavBar(ppc_ui_ctx_t *ctx, unsigned short active_screen,
 		(direct_fb != 0U) ? "HW" : "VA", 2UL,
 		(direct_fb != 0U) ? PPC_COL_GREEN : PPC_COL_YELLOW);
 
-	/* Right-aligned brand badge (scale 2 -> 130x26 centered vertically at y=15) */
+	/* Right-aligned brand badge (scale 2 -> 130x26 centered vertically at y=14) */
 	PpcUi_DrawBrandBadge(ctx, 882, 14, 2UL);
 
 	return next_screen;
+}
+
+void PpcUi_NavBarUpdateStats(ppc_ui_ctx_t *ctx, unsigned short fps, unsigned short dirty_pct)
+{
+	char dt_buf[24];
+	char fps_buf[24];
+	unsigned long fps_col;
+
+	PpcUi_FillRect(ctx, 570, 10, 224, 36, PPC_COL_NAV);
+	if (dirty_pct <= 100U)
+	{
+		unsigned long dt_col = (dirty_pct <= 25U) ? PPC_COL_CYAN :
+			((dirty_pct <= 60U) ? PPC_COL_YELLOW : PPC_COL_ORANGE);
+		snprintf(dt_buf, sizeof(dt_buf), "DT %u%%", (unsigned int)dirty_pct);
+		PpcUi_FillRoundRect(ctx, 572, 12, 96, 32, 6, PPC_COL_SURFACE2);
+		PpcUi_DrawRoundRect(ctx, 572, 12, 96, 32, 6, PPC_COL_BORDER);
+		PpcUiFont_DrawTextCentered(ctx->fb, ctx->w, ctx->h, 572, 12, 96, 32, dt_buf, 2UL, dt_col);
+	}
+	snprintf(fps_buf, sizeof(fps_buf), "%u FPS", (unsigned int)fps);
+	fps_col = (fps >= 40U) ? PPC_COL_GREEN : ((fps >= 20U) ? PPC_COL_YELLOW : PPC_COL_ORANGE);
+	PpcUi_FillRoundRect(ctx, 676, 12, 112, 32, 6, PPC_COL_SURFACE2);
+	PpcUi_DrawRoundRect(ctx, 676, 12, 112, 32, 6, PPC_COL_BORDER);
+	PpcUiFont_DrawTextCentered(ctx->fb, ctx->w, ctx->h, 676, 12, 112, 32, fps_buf, 2UL, fps_col);
+	PpcHalDisp_AddDirtyRect(570, 10, 224, 36);
 }
 
 void PpcUi_Card(ppc_ui_ctx_t *ctx, signed long x, signed long y,

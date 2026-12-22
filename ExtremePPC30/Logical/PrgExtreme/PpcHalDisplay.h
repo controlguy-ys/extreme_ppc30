@@ -22,8 +22,14 @@ unsigned long PpcHalDisp_GetLastBlitUs(void);
 unsigned char PpcHalDisp_WasVncJustConnected(void);
 
 void PpcHalDisp_FastBurstCopy64(void *dst, const void *src, unsigned long n_bytes);
+void PpcHalDisp_BeginFrame(void);
+void PpcHalDisp_AddDirtyRect(signed long x, signed long y, signed long w, signed long h);
+void PpcHalDisp_InvalidateDirty(void);
+unsigned short PpcHalDisp_GetLastDirtyPct(void);
+unsigned long PpcHalDisp_GetLastDirtyChunks(void);
 unsigned short PpcHalDisp_PresentRect(unsigned long x0, unsigned long y0,
 	unsigned long x1, unsigned long y1, unsigned char sync_vnc);
+unsigned short PpcHalDisp_PresentDirty(void);
 unsigned short PpcHalDisp_PresentFull(void);
 
 #endif

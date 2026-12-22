@@ -46,6 +46,9 @@
     <File Description="doomgeneric core source">m_misc.c</File>
     <File Description="doomgeneric core source">m_random.c</File>
     <File Description="Init, cyclic, exit code">Main.c</File>
+    <File Description="500 Hz RK4 inverted pendulum control lab">PpcAppCtrlLab.c</File>
+    <File Description="6-DOF software 3D robot digital twin">PpcAppTwin3D.c</File>
+    <File Description="256-pt radix-2 FFT and waterfall spectrogram">PpcDspFft.c</File>
     <File Description="doomgeneric core source">memio.c</File>
     <File Description="doomgeneric core source">p_ceilng.c</File>
     <File Description="doomgeneric core source">p_doors.c</File>
@@ -173,6 +176,9 @@
     <File Description="doomgeneric core source">p_tick.h</File>
     <File Description="4PPC30 direct framebuffer and touch HAL">PpcHalDisplay.h</File>
     <File Description="4PPC30 direct framebuffer and touch HAL">PpcHalTouch.h</File>
+    <File Description="500 Hz RK4 inverted pendulum control lab">PpcAppCtrlLab.h</File>
+    <File Description="6-DOF software 3D robot digital twin">PpcAppTwin3D.h</File>
+    <File Description="256-pt radix-2 FFT and waterfall spectrogram">PpcDspFft.h</File>
     <File Description="Custom immediate-mode HMI framework">PpcUiCore.h</File>
     <File Description="Custom immediate-mode HMI framework">PpcUiFont.h</File>
     <File Description="Custom immediate-mode HMI framework">PpcUiSampleApp.h</File>

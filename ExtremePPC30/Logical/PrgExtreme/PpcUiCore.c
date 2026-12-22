@@ -59,8 +59,18 @@ void PpcUi_InitContext(ppc_ui_ctx_t *ctx, unsigned long *fb,
 void PpcUi_Clear(ppc_ui_ctx_t *ctx, unsigned long color)
 {
 	unsigned long total = ctx->w * ctx->h;
+	unsigned long pairs = total >> 2;
+	unsigned long long c64 = ((unsigned long long)color << 32) | (unsigned long long)color;
+	unsigned long long *p64 = (unsigned long long *)ctx->fb;
 	unsigned long i;
-	for (i = 0UL; i < total; i++)
+
+	for (i = 0UL; i < pairs; i++)
+	{
+		p64[0] = c64;
+		p64[1] = c64;
+		p64 += 2;
+	}
+	for (i = pairs << 2; i < total; i++)
 	{
 		ctx->fb[i] = color;
 	}
