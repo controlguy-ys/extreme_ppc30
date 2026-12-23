@@ -11,7 +11,7 @@
 
 /*
  * PrgQuake -- Standalone B&R Automation Runtime task running id Software Quake 1
- * (GPL-2.0 software 3D renderer) lazily when gPpcUi.ActiveScreen == 6.
+ * (GPL-2.0 software 3D renderer) lazily when gPpcUi.ActiveScreen == 8.
  */
 
 enum
@@ -66,7 +66,7 @@ void _INIT ProgramInit(void)
 void _CYCLIC ProgramCyclic(void)
 {
 	unsigned long now_ms;
-	unsigned char active = (gPpcUi.ActiveScreen == 6U) ? 1U : 0U;
+	unsigned char active = (gPpcUi.ActiveScreen == 8U) ? 1U : 0U;
 
 	s_tick++;
 	if (active == 0U)

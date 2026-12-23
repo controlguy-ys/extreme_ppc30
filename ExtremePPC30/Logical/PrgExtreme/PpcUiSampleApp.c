@@ -16,6 +16,8 @@
 #include "PpcAppTwin3D.h"
 #include "PpcAppCtrlLab.h"
 #include "PpcAppFluid.h"
+#include "PpcAppRay.h"
+#include "PpcAppLinux.h"
 #include "PpcWebMirror.h"
 #include "PpcUiSampleApp.h"
 #include "DoomGenericBr.h"
@@ -421,6 +423,8 @@ void PpcUiSample_Init(void)
 	PpcAppTwin3D_Init();
 	PpcAppCtrlLab_Init();
 	PpcAppFluid_Init();
+	PpcAppRay_Init();
+	PpcAppLinux_Init();
 
 	for (i = 0U; i < BUF_LEN; i++)
 	{
@@ -486,6 +490,11 @@ void PpcUiSample_Cyclic(void)
 	{
 		PpcAppFluid_Step(0.03f);
 	}
+	else if (s_active_screen == PPC_SCREEN_RAY)
+	{
+		PpcAppRay_Step(0.03f);
+	}
+	PpcAppLinux_Step((s_active_screen == PPC_SCREEN_LINUX) ? 1U : 0U);
 
 	/* Wait 2.5 s after boot for VCVisu, vcpdvnc, and ulVisapiCS initialization */
 	if ((PpcHalDisp_IsArsim() == 0U) && (s_tick < 250UL))
@@ -633,6 +642,12 @@ void PpcUiSample_Cyclic(void)
 		case PPC_SCREEN_FLUID:
 			PpcAppFluid_Render(&ctx, do_full);
 			break;
+		case PPC_SCREEN_RAY:
+			PpcAppRay_Render(&ctx, do_full);
+			break;
+		case PPC_SCREEN_LINUX:
+			PpcAppLinux_Render(&ctx, do_full);
+			break;
 		default:
 			render_monitor_screen(&ctx, do_full);
 			break;
@@ -693,11 +708,14 @@ void PpcUiSample_Cyclic(void)
 	PpcAppTwin3D_PublishTelemetry();
 	PpcAppCtrlLab_PublishTelemetry();
 	PpcAppFluid_PublishTelemetry();
+	PpcAppRay_PublishTelemetry();
+	PpcAppLinux_PublishTelemetry();
 }
 
 void PpcUiSample_Exit(void)
 {
 	PpcWebMirror_Exit();
+	PpcAppLinux_Exit();
 	DoomPort_Exit();
 	PpcHalDisp_Exit();
 }

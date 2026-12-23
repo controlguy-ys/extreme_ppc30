@@ -127,7 +127,7 @@ void QuakeIn_PollTouch(void)
 	unsigned long released_edges;
 	unsigned int i;
 
-	if (gPpcUi.ActiveScreen != 6U)
+	if (gPpcUi.ActiveScreen != 8U)
 	{
 		return;
 	}

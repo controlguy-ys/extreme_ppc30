@@ -38,6 +38,13 @@ TYPE
 		AiAnomalyPct : UINT;
 		AiConfPct : UINT;
 		FluidMaxVel : REAL;
+		RayScene : UINT;
+		RayTraceUs : UDINT;
+		RayMRays : REAL;
+		LinuxState : UINT;
+		LinuxMips : REAL;
+		LinuxCyclesM : UDINT;
+		LinuxRxLines : UDINT;
 		WebActive : BOOL;
 		WebFrames : UDINT;
 		BackBufferAddr : UDINT;

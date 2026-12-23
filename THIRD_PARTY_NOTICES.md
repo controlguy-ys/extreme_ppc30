@@ -15,10 +15,15 @@ The core engine files inside `ExtremePPC30/Logical/PrgQuake/` (`cd_null.c`, `cha
 
 The 4PPC30 platform adapter files in `Logical/PrgQuake/` (`Main.c`, `sys_br.*`, `vid_br.c`, `in_br.c`, `PpcUiFont.*`) integrate the engine with B&R Automation Runtime, `FileIO`, `VISAPI`, and the shared display/touch interface.
 
-## Game Data (`.wad`, `.pak`) Not Included
+## Upstream `mini-rv32ima` RISC-V Emulator
 
-No proprietary or copyrighted DOOM WAD files (for example `doom1.wad` or `doom.wad`) or Quake PAK files (for example `pak0.pak` or `pak1.pak`) are distributed in this repository. To run the optional **DOOM** and **QUAKE** sample tabs, supply your own legally obtained shareware data on the target PLC at:
+The headers `mini-rv32ima.h` and `default64mbdtc.h` inside `ExtremePPC30/Logical/PrgExtreme/` originate from [`cnlohr/mini-rv32ima`](https://github.com/cnlohr/mini-rv32ima) and remain licensed under the **MIT License** (Copyright (c) 2022 CNLohr).
 
+## Game & Guest Kernel Data (`.wad`, `.pak`, `Image`) Not Included
+
+No proprietary or copyrighted DOOM WAD files (for example `doom1.wad` or `doom.wad`), Quake PAK files (for example `pak0.pak` or `pak1.pak`), or prebuilt Linux kernel binaries (`Image`, GPL-2.0, from [`cnlohr/mini-rv32ima-images`](https://github.com/cnlohr/mini-rv32ima-images)) are distributed in this repository. To run the optional **LINUX**, **DOOM**, and **QUAKE** sample tabs, supply your own files on the target PLC at:
+
+- `USER/Linux/Image`
 - `USER/Doom/doom1.wad`
 - `USER/Quake/id1/pak0.pak`
 

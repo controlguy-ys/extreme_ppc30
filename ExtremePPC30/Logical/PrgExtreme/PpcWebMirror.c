@@ -10,6 +10,7 @@
 
 #include "PpcHalDisplay.h"
 #include "PpcHalTouch.h"
+#include "PpcAppLinux.h"
 #include "PpcWebMirror.h"
 
 /*
@@ -80,7 +81,7 @@ static const char s_index_html[] =
 	"<style>html,body{margin:0;height:100%;background:#0d1117;overflow:hidden;touch-action:none;"
 	"display:flex;align-items:center;justify-content:center}"
 	"canvas{width:100vw;height:100vh;object-fit:contain;image-rendering:auto;cursor:pointer}"
-	"#b{position:fixed;top:8px;right:8px;display:flex;gap:6px;font:600 12px monospace}"
+	"#b{position:fixed;bottom:8px;right:8px;display:flex;gap:6px;font:600 12px monospace}"
 	"#s,#fs{background:rgba(22,28,36,.82);color:#e8f0f8;border:1px solid #2d3846;border-radius:6px;padding:4px 8px}"
 	"#fs{cursor:pointer}</style></head><body>"
 	"<canvas id=c width=1024 height=600></canvas>"
@@ -99,6 +100,13 @@ static const char s_index_html[] =
 	"c.onpointerdown=e=>{down=1;c.setPointerCapture(e.pointerId);snd(e,1);};"
 	"c.onpointermove=e=>{if(!down)return;const n=performance.now();if(n-lt>35){lt=n;snd(e,1);}};"
 	"c.onpointerup=e=>{down=0;snd(e,0);};c.onpointercancel=e=>{down=0;snd(e,0);};"
+	"window.addEventListener('keydown',e=>{let k=-1;"
+	"if(e.ctrlKey&&(e.key==='c'||e.key==='C')){k=3;}"
+	"else if(e.key==='Enter'){k=10;}"
+	"else if(e.key==='Backspace'){k=127;}"
+	"else if(e.key==='Tab'){k=9;}"
+	"else if(e.key.length===1){const q=e.key.charCodeAt(0);if(q>=32&&q<=126)k=q;}"
+	"if(k>=0){e.preventDefault();fetch('/k?c='+k).catch(()=>{});}});"
 	"async function loop(){for(;;){try{const r=await fetch('/f',{cache:'no-store'});"
 	"if(!r.ok){await new Promise(z=>setTimeout(z,100));continue;}"
 	"const b=new Uint8Array(await r.arrayBuffer());"
@@ -305,6 +313,21 @@ static void build_response(web_slot_t *sl, unsigned char slot_idx)
 		if ((tx >= 0) && (ty >= 0))
 		{
 			PpcHalTouch_InjectRemote((signed short)tx, (signed short)ty, (unsigned char)(td != 0 ? 1U : 0U));
+		}
+		{
+			static const char ok[] = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nCache-Control: no-store\r\nConnection: close\r\n\r\nok";
+			unsigned long n = (unsigned long)strlen(ok);
+			memcpy(sl->tx_small, ok, n);
+			sl->tx_ptr = sl->tx_small; sl->tx_len = n; sl->tx_off = 0UL;
+			sl->inflight = 0U; sl->state = WST_SEND;
+		}
+	}
+	else if (strncmp(path, "/k", 2) == 0)
+	{
+		int kc = parse_query_int(path, "c=", -1);
+		if ((kc >= 1) && (kc <= 127))
+		{
+			PpcAppLinux_InjectKey((unsigned char)kc);
 		}
 		{
 			static const char ok[] = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nCache-Control: no-store\r\nConnection: close\r\n\r\nok";

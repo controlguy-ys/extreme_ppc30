@@ -49,6 +49,8 @@
     <File Description="On-PLC Edge AI vibration fault classifier">PpcAiDiag.c</File>
     <File Description="500 Hz RK4 inverted pendulum control lab">PpcAppCtrlLab.c</File>
     <File Description="Interactive 2D Navier-Stokes CFD fluid lab">PpcAppFluid.c</File>
+    <File Description="RISC-V RV32IMA Linux 6.1.14 VM and VT100 terminal">PpcAppLinux.c</File>
+    <File Description="NEONv1 4-ray SIMD ray tracer and 3D SDF raymarcher">PpcAppRay.c</File>
     <File Description="6-DOF software 3D robot digital twin">PpcAppTwin3D.c</File>
     <File Description="256-pt radix-2 FFT and waterfall spectrogram">PpcDspFft.c</File>
     <File Description="Zero-VNC HTTP/1.1 canvas mirror and touch server">PpcWebMirror.c</File>
@@ -183,7 +185,11 @@
     <File Description="Trained Edge AI neural network weights">PpcAiDiagWeights.h</File>
     <File Description="500 Hz RK4 inverted pendulum control lab">PpcAppCtrlLab.h</File>
     <File Description="Interactive 2D Navier-Stokes CFD fluid lab">PpcAppFluid.h</File>
+    <File Description="RISC-V RV32IMA Linux 6.1.14 VM and VT100 terminal">PpcAppLinux.h</File>
+    <File Description="NEONv1 4-ray SIMD ray tracer and 3D SDF raymarcher">PpcAppRay.h</File>
     <File Description="6-DOF software 3D robot digital twin">PpcAppTwin3D.h</File>
+    <File Description="mini-rv32ima RISC-V emulator header (MIT)">mini-rv32ima.h</File>
+    <File Description="mini-rv32ima default DTB blob (MIT)">default64mbdtc.h</File>
     <File Description="256-pt radix-2 FFT and waterfall spectrogram">PpcDspFft.h</File>
     <File Description="Zero-VNC HTTP/1.1 canvas mirror and touch server">PpcWebMirror.h</File>
     <File Description="Custom immediate-mode HMI framework">PpcUiCore.h</File>

@@ -15,8 +15,8 @@ extern void doomgeneric_Create(int argc, char **argv);
 extern void doomgeneric_Tick(void);
 #endif
 
-/* 16 MB task heap: 4.0 MB RAM WAD + 6 MB z_zone + 256 KB screenbuffer + scratch */
-unsigned long bur_heap_size = 0x1000000UL;
+/* 40 MB task heap: 4 MB DOOM WAD + 6 MB z_zone + 20 MB RV32 Linux RAM + scratch */
+unsigned long bur_heap_size = 0x2800000UL;
 
 enum
 {
