@@ -3,4 +3,5 @@ VAR
 	gDoom : DoomStatus_typ;
 	gDoomInput : DoomInput_typ;
 	gQuake : QuakeStatus_typ;
+	gBareOs : BareOsStatus_typ;
 END_VAR

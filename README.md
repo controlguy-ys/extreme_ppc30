@@ -64,6 +64,7 @@ Tested on physical **B&R `4PPC30.101G-23B`** (TI AM335x ARM Cortex-A8 1 GHz, `10
 | `DOS` (`8086tiny`) | Direct AM335x `pHwFB` (`HW`) | 80×25 CRT (`DT 1%`) / CGA 2× (`DT 43%`) | **`56–59 FPS` / `27 FPS`** | FreeDOS (`1,664–1,668 KIPS`), `ALLEYCAT.EXE` CGA `320×200` 2× (`697 KIPS`), `~2.7 MB` RAM |
 | `DOOM` | Direct AM335x `pHwFB` (`HW`) | 16-px chunk-diff skip + L1 row buffer | **`25–26 FPS`** | `26.6–30 FPS` via `:5901` TCP stream; `doom1.wad` RAM preload |
 | `QUAKE` (`PrgQuake`) | Direct AM335x `pHwFB` (`HW`) | 64-byte chunk-diff skip (`320×200` → `960×600`) | **`18 FPS`** | Full 3D WinQuake software engine; `pak0.pak` `18.7 MB` RAM preload |
+| `PPC30-BareOS v1.0` | Bare-metal ARMv7-A (`0x8E000000`, zero RTOS) | Direct LCDC DMA + VFPv3 64B burst + CPSW UDP `:4444` | **`74 FPS` (`~81 FPS` wall)** | `893` frames in `11.0 s` wall (`11,940` timer ticks), `49` UDP beacons |
 | Web Mirror (`:8080`) | Backbuffer (`PW56` RLE) | `AsTCP` HTTP/1.1, 4 slots, `/t`, `/k`, `/api` | **`7–9 FPS`** (`MONITOR`/`LINUX`/`DOS`) | `512×300` RGB565 PackBits-RLE (~`33 KB`/frame), FIFO-queued keyboard → `LINUX` / `DOS` |
 
 Both AS6 configurations (`PPC30_101` hardware and `PPC30_Sim` ARsim) build with **`0 errors, 0 warnings`**.
@@ -132,6 +133,27 @@ flowchart LR
 - Standalone AR6 task running upstream **id Software Quake 1 (`WinQuake`, GPL-2.0)** software 3D engine lazily when `gPpcUi.ActiveScreen == 9`.
 - `sys_br.h/.c`, `vid_br.c`, `in_br.c`: Async `USER/Quake/id1/pak0.pak` RAM preloader, independent RAM demo reader (`demo1.dem`–`demo3.dem`), `320×200` → `960×600` 64-byte chunk-diff blit with `WebActive` mirroring, and 16-button touch overlay.
 - **Stack-safety adaptation**: 20+ large local stack arrays moved to `static` BSS (`≤ 4096 B` max frame verified via `arm-eabi-objdump`).
+
+#### `bare_os/` & `ExtremePPC30/Logical/PrgBare/` (`PPC30-BareOS v1.0`)
+
+Standalone ARMv7-A bare-metal demo OS (`13,714 B`, zero libc/libm, zero RTOS) launched directly from DDR3 RAM via a `kexec`-style handoff from `PrgBare`:
+
+- **Safety model**: 100% DDR3 RAM execution with **zero eMMC / flash / bootloader writes**. `_INIT` always clears `gBareOs.ArmMagic` and `gBareOs.LaunchCmd` to `0` so it never auto-launches on boot. Launching requires explicit two-key arming (`gBareOs.ArmMagic == 0x42415245` and `gBareOs.LaunchCmd == 1`). At the end of `HoldSeconds` (default `12 s`, clamped `2–60 s`) or the `HoldSeconds * 75` frame limit, `PPC30-BareOS` triggers `PRM_RSTCTRL` (`0x44E00F00`) to reboot cleanly back into Automation Runtime.
+- **Handoff (`PrgBare`)**: Probes live CPU/MMU/FB registers in SVC mode (`0x13`), verifies the `halWatchdogDeinit()` prologue at `0x004FB058` to disable the external `I2C0` `bur-rstctl@75` hardware watchdog (`reg=1, bit=5`) while AR6 drivers are active, builds a 4 GB 1:1 section table plus a 1 KB L2 trampoline page, cleans/invalidates all L1+L2 caches, disables the MMU, copies `boot_info` to `0x8E0FF000` and `bare_os.bin` to `0x8E000000`, and branches to `_vectors`.
+- **Bare-metal kernel (`bare_os/`)**: Installs its own `VBAR = 0x8E000000`, `TTBR0 = 0x8E100000` (WBWA cacheable code/backbuffer, Normal Non-Cacheable framebuffer `0x8FBEF040` and CPSW TX section `0x8E500000`), VFPv3/NEON, `DMTimer2` IRQ `#68` tick handler, `1024×600` direct LCDC DMA renderer (live telemetry + plasma + 3D wireframe cube), and an AM335x CPSW Dual-EMAC directed-TX (`TO_PORT_EN | TO_PORT=1`, descriptor flag `0xE0110000`, source MAC from `CTRL_MAC_ID0_LO/HI`) UDP subnet-broadcast beacon (`192.168.10.255:4444`).
+- **Build**: Run `bare_os/build.ps1` (AS6 `arm-eabi-gcc`) to regenerate `ExtremePPC30/Logical/PrgBare/BareOsImage.h`, then build `PPC30_101` / `PPC30_Sim` in AS6. Prebuilt `.elf`/`.bin`/`.o` outputs are excluded from Git.
+
+Live wire-captured UDP `:4444` telemetry on physical `4PPC30.101G-23B` (`HoldSeconds = 12`, `0` flash writes, `49` unique broadcast beacons / `98` dual-socket events captured with `45` unique beacons arriving strictly while `TCP :11169` was `DOWN`):
+
+| Metric | Live Captured Value |
+| --- | --- |
+| `MIDR` | `0x413FC082` (TI AM335x Cortex-A8 r3p2) |
+| `CPSR` | `0x20010113` (SVC mode `0x13`, IRQ enabled) |
+| `VBAR` vs `AR6_VBAR` | `0x8E000000` vs `0x00020000` |
+| `TTBR0` | `0x8E100000` (BareOS 1:1 L1 table) |
+| `LCDC_PID` / `FB0` | `0x4F201000` / `0x8FBEF040` |
+| Bare-Metal Run | `MS=0..11940` ticks (`11.016 s` wall time; `DMTimer2` assumed 24 MHz on a 26 MHz crystal ≈ `1083 Hz`), `FRAMES=0..893`, `FPS=74` (`~81 FPS` wall-clock) |
+| Total Offline Duration | `21.969 s` (automatic reboot + full recovery to `RUN`, `gPpcUi.DirectFbActive = true`, `gPpcUi.Fps = 38`, `gBareOs.StatusText = "READY M=13 WDT=1 FB=8FBEF040"`) |
 
 ## `PpcUi` Immediate-Mode API Quickstart
 

@@ -11,6 +11,7 @@
   <TaskClass Name="Cyclic#8">
     <Task Name="PrgExtreme" Source="PrgExtreme.prg" Memory="UserROM" Language="ANSIC" Debugging="false" BuildOptions="-O3 -fno-strict-aliasing -mfpu=neon" />
     <Task Name="PrgQuake" Source="PrgQuake.prg" Memory="UserROM" Language="ANSIC" Debugging="false" BuildOptions="-O3 -fno-strict-aliasing -fcommon -mfpu=neon -Wno-unused-but-set-variable -Wno-unused-variable -Wno-misleading-indentation -Wno-format-overflow -Wno-dangling-else -Wno-pointer-sign -Wno-maybe-uninitialized -Wno-array-parameter -Wno-stringop-overflow" />
+    <Task Name="PrgBare" Source="PrgBare.prg" Memory="UserROM" Language="ANSIC" Debugging="false" BuildOptions="-O2 -fno-strict-aliasing -march=armv7-a -mfpu=neon" />
   </TaskClass>
   <DataObjects />
   <NcDataObjects />

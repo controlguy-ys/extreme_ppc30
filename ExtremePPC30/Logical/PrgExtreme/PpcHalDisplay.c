@@ -37,6 +37,7 @@ typedef struct
 static unsigned long s_back_fb[PPC_LCD_W * PPC_LCD_H] __attribute__((aligned(64)));
 static sVCBitmap s_bmp;
 static VCHANDLE s_vc_handle = 0UL;
+static unsigned long s_hw_fb_addr = 0UL;
 static unsigned char s_is_arsim = 1U;
 static unsigned char s_direct_active = 0U;
 static unsigned char s_prev_vnc_connected = 0U;
@@ -208,6 +209,7 @@ static int resolve_arm_targets(hal_arm_targets_t *out)
 					(info[6] == node[1]))
 				{
 					out->pHwFB = (unsigned long *)info[5];
+					s_hw_fb_addr = (unsigned long)out->pHwFB;
 					node = (unsigned long *)node[8];
 					continue;
 				}
@@ -272,6 +274,7 @@ void PpcHalDisp_Init(void)
 {
 	memset(s_back_fb, 0, sizeof(s_back_fb));
 	s_vc_handle = 0UL;
+	s_hw_fb_addr = 0UL;
 	s_is_arsim = DiagCpuIsARsim() ? 1U : 0U;
 	s_direct_active = 0U;
 	s_prev_vnc_connected = 0U;
@@ -364,6 +367,11 @@ unsigned long PpcHalDisp_GetVcHandle(void)
 {
 	(void)ensure_vc_handle();
 	return (unsigned long)s_vc_handle;
+}
+
+unsigned long PpcHalDisp_GetHwFbAddr(void)
+{
+	return s_hw_fb_addr;
 }
 
 unsigned char PpcHalDisp_IsDirectFbActive(void)

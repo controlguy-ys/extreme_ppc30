@@ -412,6 +412,7 @@ void PpcUiSample_Init(void)
 	gPpcUi.RequestScreen = 255U;
 	gPpcUi.BackBufferAddr = 0UL;
 	gPpcUi.VcHandle = 0UL;
+	gPpcUi.HwFbAddr = 0UL;
 
 	for (i = 0U; i < TREND_LEN; i++)
 	{
@@ -511,6 +512,7 @@ void PpcUiSample_Cyclic(void)
 	gPpcUi.WebFrames = PpcWebMirror_GetFrameCount();
 	gPpcUi.BackBufferAddr = (unsigned long)PpcHalDisp_GetBackBuffer();
 	gPpcUi.VcHandle = PpcHalDisp_GetVcHandle();
+	gPpcUi.HwFbAddr = PpcHalDisp_GetHwFbAddr();
 
 	if (gPpcUi.RequestScreen < PPC_SCREEN_COUNT)
 	{

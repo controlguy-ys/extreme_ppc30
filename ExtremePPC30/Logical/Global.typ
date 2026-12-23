@@ -52,6 +52,7 @@ TYPE
 		WebFrames : UDINT;
 		BackBufferAddr : UDINT;
 		VcHandle : UDINT;
+		HwFbAddr : UDINT;
 		RequestScreen : UINT;
 	END_STRUCT;
 
@@ -134,5 +135,47 @@ TYPE
 		bSwapRB : BOOL;
 		nScale : UINT;
 		bResetError : BOOL;
+	END_STRUCT;
+
+	BareOsStatus_typ : STRUCT
+		State : UINT;
+		ProbeCount : UDINT;
+		Cpsr : UDINT;
+		Midr : UDINT;
+		Sctlr : UDINT;
+		Auxcr : UDINT;
+		Ttbr0 : UDINT;
+		Ttbr1 : UDINT;
+		Ttbcr : UDINT;
+		Dacr : UDINT;
+		Vbar : UDINT;
+		HwFbVa : UDINT;
+		HwFbPa : UDINT;
+		HwFbEndPa : UDINT;
+		CodeVa : UDINT;
+		CodePa : UDINT;
+		BufVa : UDINT;
+		BufPa0 : UDINT;
+		BufPa1 : UDINT;
+		BufPa2 : UDINT;
+		BufPa3 : UDINT;
+		PaLcdc : UDINT;
+		PaCmPer : UDINT;
+		PaWdt1 : UDINT;
+		PaPrm : UDINT;
+		PaRtc : UDINT;
+		PaOcmc : UDINT;
+		PaDmtimer2 : UDINT;
+		PaIntc : UDINT;
+		PaDram80 : UDINT;
+		PaDram90 : UDINT;
+		PaTtbr0 : UDINT;
+		RtcScratch0 : UDINT;
+		RtcScratch1 : UDINT;
+		RtcScratch2 : UDINT;
+		ArmMagic : UDINT;
+		LaunchCmd : UINT;
+		HoldSeconds : UINT;
+		StatusText : STRING[127];
 	END_STRUCT;
 END_TYPE

@@ -16,6 +16,7 @@ void PpcHalDisp_Exit(void);
 
 unsigned long *PpcHalDisp_GetBackBuffer(void);
 unsigned long PpcHalDisp_GetVcHandle(void);
+unsigned long PpcHalDisp_GetHwFbAddr(void);
 unsigned char PpcHalDisp_IsDirectFbActive(void);
 unsigned char PpcHalDisp_IsArsim(void);
 unsigned long PpcHalDisp_GetLastBlitUs(void);
