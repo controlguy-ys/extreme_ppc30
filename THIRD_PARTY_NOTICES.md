@@ -19,11 +19,17 @@ The 4PPC30 platform adapter files in `Logical/PrgQuake/` (`Main.c`, `sys_br.*`, 
 
 The headers `mini-rv32ima.h` and `default64mbdtc.h` inside `ExtremePPC30/Logical/PrgExtreme/` originate from [`cnlohr/mini-rv32ima`](https://github.com/cnlohr/mini-rv32ima) and remain licensed under the **MIT License** (Copyright (c) 2022 CNLohr).
 
-## Game & Guest Kernel Data (`.wad`, `.pak`, `Image`) Not Included
+## Upstream `8086tiny` x86 PC Emulator
 
-No proprietary or copyrighted DOOM WAD files (for example `doom1.wad` or `doom.wad`), Quake PAK files (for example `pak0.pak` or `pak1.pak`), or prebuilt Linux kernel binaries (`Image`, GPL-2.0, from [`cnlohr/mini-rv32ima-images`](https://github.com/cnlohr/mini-rv32ima-images)) are distributed in this repository. To run the optional **LINUX**, **DOOM**, and **QUAKE** sample tabs, supply your own files on the target PLC at:
+`PpcAppDos.c` inside `ExtremePPC30/Logical/PrgExtreme/` is adapted from [`adriancable/8086tiny`](https://github.com/adriancable/8086tiny) (Revision 1.25) and remains licensed under the **MIT License** (Copyright (c) 2013-2014 Adrian Cable).
+
+## Game & Guest Kernel Data (`.wad`, `.pak`, `.img`, `bios`, `Image`) Not Included
+
+No proprietary or copyrighted DOOM WAD files (for example `doom1.wad` or `doom.wad`), Quake PAK files (for example `pak0.pak` or `pak1.pak`), prebuilt Linux kernel binaries (`Image`, GPL-2.0, from [`cnlohr/mini-rv32ima-images`](https://github.com/cnlohr/mini-rv32ima-images)), or PC XT BIOS/disk images (`bios`, `fd.img`, `hd.img` from [`adriancable/8086tiny`](https://github.com/adriancable/8086tiny)) are distributed in this repository. To run the optional **LINUX**, **DOS**, **DOOM**, and **QUAKE** sample tabs, supply your own files on the target PLC at:
 
 - `USER/Linux/Image`
+- `USER/Dos/bios`
+- `USER/Dos/fd.img` (and optional `USER/Dos/hd.img`)
 - `USER/Doom/doom1.wad`
 - `USER/Quake/id1/pak0.pak`
 

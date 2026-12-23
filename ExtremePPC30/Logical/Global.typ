@@ -45,6 +45,9 @@ TYPE
 		LinuxMips : REAL;
 		LinuxCyclesM : UDINT;
 		LinuxRxLines : UDINT;
+		DosState : UINT;
+		DosGfxMode : UINT;
+		DosKips : REAL;
 		WebActive : BOOL;
 		WebFrames : UDINT;
 		BackBufferAddr : UDINT;

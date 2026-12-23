@@ -6,9 +6,9 @@
 unsigned short PpcUi_NavBar(ppc_ui_ctx_t *ctx, unsigned short active_screen,
 	unsigned short fps, unsigned char direct_fb, unsigned short dirty_pct, unsigned char web_active)
 {
-	static const char *const s_tabs[9] = { "MONITOR", "SCOPE", "TWIN", "CTRL", "FLUID", "RAY", "LINUX", "DOOM", "QUAKE" };
-	static const signed long s_tab_x[9] = { 4, 97, 166, 227, 286, 355, 408, 477, 538 };
-	static const signed long s_tab_w[9] = { 90, 66, 58, 56, 66, 50, 66, 58, 68 };
+	static const char *const s_tabs[10] = { "MON", "SCOPE", "TWIN", "CTRL", "FLUID", "RAY", "LINUX", "DOS", "DOOM", "QUAKE" };
+	static const signed long s_tab_x[10] = { 4, 57, 124, 183, 240, 307, 358, 425, 476, 535 };
+	static const signed long s_tab_w[10] = { 50, 64, 56, 54, 64, 48, 64, 48, 56, 66 };
 	unsigned short next_screen = active_screen;
 	char dt_buf[24];
 	char fps_buf[24];
@@ -18,7 +18,7 @@ unsigned short PpcUi_NavBar(ppc_ui_ctx_t *ctx, unsigned short active_screen,
 	PpcUi_FillRect(ctx, 0, 0, (signed long)ctx->w, 55, PPC_COL_NAV);
 	PpcUi_FillRect(ctx, 0, 55, (signed long)ctx->w, 1, PPC_COL_BORDER);
 
-	for (i = 0U; i < 9U; i++)
+	for (i = 0U; i < 10U; i++)
 	{
 		unsigned char active = (active_screen == (unsigned short)i) ? 1U : 0U;
 		unsigned long bg = (active != 0U) ? PPC_COL_ORANGE : PPC_COL_SURFACE2;

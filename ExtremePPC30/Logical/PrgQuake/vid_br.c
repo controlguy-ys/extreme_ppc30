@@ -520,7 +520,7 @@ void VID_Update(vrect_t *rects)
 	unsigned char presented_hw = 0U;
 	(void)rects;
 
-	if ((gPpcUi.ActiveScreen != 8U) || (vc == 0UL) || (wb == 0)) return;
+	if ((gPpcUi.ActiveScreen != 9U) || (vc == 0UL) || (wb == 0)) return;
 	if (VA_Saccess(1, (VCHANDLE)vc) != 0U) return;
 
 #if defined(__arm__)

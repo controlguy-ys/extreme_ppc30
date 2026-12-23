@@ -11,6 +11,8 @@
 #include "PpcHalDisplay.h"
 #include "PpcHalTouch.h"
 #include "PpcAppLinux.h"
+#include "PpcAppDos.h"
+#include "PpcUiSampleApp.h"
 #include "PpcWebMirror.h"
 
 /*
@@ -100,13 +102,20 @@ static const char s_index_html[] =
 	"c.onpointerdown=e=>{down=1;c.setPointerCapture(e.pointerId);snd(e,1);};"
 	"c.onpointermove=e=>{if(!down)return;const n=performance.now();if(n-lt>35){lt=n;snd(e,1);}};"
 	"c.onpointerup=e=>{down=0;snd(e,0);};c.onpointercancel=e=>{down=0;snd(e,0);};"
+	"const kq=[];let kb=0;async function kf(){if(kb)return;kb=1;while(kq.length){try{await fetch('/k?c='+kq.shift(),{cache:'no-store'});}catch(e){}}kb=0;}"
+	"function ek(k){kq.push(k);kf();}"
 	"window.addEventListener('keydown',e=>{let k=-1;"
 	"if(e.ctrlKey&&(e.key==='c'||e.key==='C')){k=3;}"
 	"else if(e.key==='Enter'){k=10;}"
 	"else if(e.key==='Backspace'){k=127;}"
 	"else if(e.key==='Tab'){k=9;}"
+	"else if(e.key==='Escape'){k=27;}"
+	"else if(e.key==='ArrowUp'){k=128;}"
+	"else if(e.key==='ArrowDown'){k=129;}"
+	"else if(e.key==='ArrowRight'){k=130;}"
+	"else if(e.key==='ArrowLeft'){k=131;}"
 	"else if(e.key.length===1){const q=e.key.charCodeAt(0);if(q>=32&&q<=126)k=q;}"
-	"if(k>=0){e.preventDefault();fetch('/k?c='+k).catch(()=>{});}});"
+	"if(k>=0){e.preventDefault();ek(k);}});"
 	"async function loop(){for(;;){try{const r=await fetch('/f',{cache:'no-store'});"
 	"if(!r.ok){await new Promise(z=>setTimeout(z,100));continue;}"
 	"const b=new Uint8Array(await r.arrayBuffer());"
@@ -325,7 +334,14 @@ static void build_response(web_slot_t *sl, unsigned char slot_idx)
 	else if (strncmp(path, "/k", 2) == 0)
 	{
 		int kc = parse_query_int(path, "c=", -1);
-		if ((kc >= 1) && (kc <= 127))
+		if (PpcUiSample_GetActiveScreen() == PPC_SCREEN_DOS)
+		{
+			if ((kc >= 1) && (kc <= 131))
+			{
+				PpcAppDos_InjectWebKey((unsigned int)kc);
+			}
+		}
+		else if ((kc >= 1) && (kc <= 127))
 		{
 			PpcAppLinux_InjectKey((unsigned char)kc);
 		}

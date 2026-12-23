@@ -49,6 +49,8 @@
     <File Description="On-PLC Edge AI vibration fault classifier">PpcAiDiag.c</File>
     <File Description="500 Hz RK4 inverted pendulum control lab">PpcAppCtrlLab.c</File>
     <File Description="Interactive 2D Navier-Stokes CFD fluid lab">PpcAppFluid.c</File>
+    <File Description="8086tiny x86 PC XT emulator (FreeDOS + CGA/Hercules)">PpcAppDos.c</File>
+    <File Description="8086tiny x86 PC XT emulator header">PpcAppDos.h</File>
     <File Description="RISC-V RV32IMA Linux 6.1.14 VM and VT100 terminal">PpcAppLinux.c</File>
     <File Description="NEONv1 4-ray SIMD ray tracer and 3D SDF raymarcher">PpcAppRay.c</File>
     <File Description="6-DOF software 3D robot digital twin">PpcAppTwin3D.c</File>

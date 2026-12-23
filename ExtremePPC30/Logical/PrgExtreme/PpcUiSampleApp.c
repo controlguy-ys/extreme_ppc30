@@ -18,6 +18,7 @@
 #include "PpcAppFluid.h"
 #include "PpcAppRay.h"
 #include "PpcAppLinux.h"
+#include "PpcAppDos.h"
 #include "PpcWebMirror.h"
 #include "PpcUiSampleApp.h"
 #include "DoomGenericBr.h"
@@ -425,6 +426,7 @@ void PpcUiSample_Init(void)
 	PpcAppFluid_Init();
 	PpcAppRay_Init();
 	PpcAppLinux_Init();
+	PpcAppDos_Init();
 
 	for (i = 0U; i < BUF_LEN; i++)
 	{
@@ -495,6 +497,7 @@ void PpcUiSample_Cyclic(void)
 		PpcAppRay_Step(0.03f);
 	}
 	PpcAppLinux_Step((s_active_screen == PPC_SCREEN_LINUX) ? 1U : 0U);
+	PpcAppDos_Step((s_active_screen == PPC_SCREEN_DOS) ? 1U : 0U);
 
 	/* Wait 2.5 s after boot for VCVisu, vcpdvnc, and ulVisapiCS initialization */
 	if ((PpcHalDisp_IsArsim() == 0U) && (s_tick < 250UL))
@@ -603,6 +606,11 @@ void PpcUiSample_Cyclic(void)
 		s_full_redraw = 1U;
 	}
 
+	if ((s_active_screen == PPC_SCREEN_DOS) && (PpcAppDos_NeedsFullRedraw() != 0U))
+	{
+		s_full_redraw = 1U;
+	}
+
 	do_full = s_full_redraw;
 	s_full_redraw = 0U;
 
@@ -647,6 +655,9 @@ void PpcUiSample_Cyclic(void)
 			break;
 		case PPC_SCREEN_LINUX:
 			PpcAppLinux_Render(&ctx, do_full);
+			break;
+		case PPC_SCREEN_DOS:
+			PpcAppDos_Render(&ctx, do_full);
 			break;
 		default:
 			render_monitor_screen(&ctx, do_full);
@@ -710,12 +721,14 @@ void PpcUiSample_Cyclic(void)
 	PpcAppFluid_PublishTelemetry();
 	PpcAppRay_PublishTelemetry();
 	PpcAppLinux_PublishTelemetry();
+	PpcAppDos_PublishTelemetry();
 }
 
 void PpcUiSample_Exit(void)
 {
 	PpcWebMirror_Exit();
 	PpcAppLinux_Exit();
+	PpcAppDos_Exit();
 	DoomPort_Exit();
 	PpcHalDisp_Exit();
 }
