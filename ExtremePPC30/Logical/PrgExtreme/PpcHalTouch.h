@@ -17,6 +17,7 @@ typedef struct
 void PpcHalTouch_Init(void);
 void PpcHalTouch_Poll(void);
 void PpcHalTouch_ResetEdges(void);
+void PpcHalTouch_InjectRemote(signed short x, signed short y, unsigned char down);
 
 const ppc_touch_state_t *PpcHalTouch_GetState(void);
 unsigned int PpcHalTouch_GetTicksMs(void);

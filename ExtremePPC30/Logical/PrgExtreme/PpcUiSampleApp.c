@@ -12,8 +12,11 @@
 #include "PpcUiFont.h"
 #include "PpcUiWidgets.h"
 #include "PpcDspFft.h"
+#include "PpcAiDiag.h"
 #include "PpcAppTwin3D.h"
 #include "PpcAppCtrlLab.h"
+#include "PpcAppFluid.h"
+#include "PpcWebMirror.h"
 #include "PpcUiSampleApp.h"
 #include "DoomGenericBr.h"
 #include "DoomDisplay4PPC30.h"
@@ -72,6 +75,7 @@ static unsigned int s_frame_accum = 0U;
 static unsigned char s_breather_skip = 0U;
 static unsigned char s_full_redraw = 1U;
 static unsigned char s_fft_updated = 1U;
+static unsigned char s_prev_direct_fb = 255U;
 
 static unsigned long next_rand(void)
 {
@@ -96,7 +100,6 @@ static void eval_signal_sample(float *out1, float *out2)
 	}
 	else if (s_scope_mode == 1U)
 	{
-		/* Smooth continuous chirp sweeping 4 Hz .. 34 Hz at 100 Hz sample rate */
 		float f_hz;
 		float amp = 1150.0f * (0.45f + (s_load_pct * 0.0055f));
 		s_chirp_sweep += 0.0035f;
@@ -108,7 +111,6 @@ static void eval_signal_sample(float *out1, float *out2)
 	}
 	else if (s_scope_mode == 2U)
 	{
-		/* Multi-tone mechanical resonance: 8 Hz + 23 Hz + 37 Hz */
 		float t = (float)s_sim_phase * 0.01f;
 		float s1 = 0.50f * sinf(2.0f * PPC_PI_F * 8.0f * t);
 		float s2 = 0.35f * sinf(2.0f * PPC_PI_F * 23.0f * t);
@@ -147,16 +149,8 @@ static void step_simulation(void)
 	s_sim_phase++;
 	s_rpm_vel += accel * dt;
 	s_actual_rpm += s_rpm_vel * dt;
-	if (s_actual_rpm < 0.0f)
-	{
-		s_actual_rpm = 0.0f;
-		s_rpm_vel = 0.0f;
-	}
-	if (s_actual_rpm > 3000.0f)
-	{
-		s_actual_rpm = 3000.0f;
-		s_rpm_vel = 0.0f;
-	}
+	if (s_actual_rpm < 0.0f) { s_actual_rpm = 0.0f; s_rpm_vel = 0.0f; }
+	if (s_actual_rpm > 3000.0f) { s_actual_rpm = 3000.0f; s_rpm_vel = 0.0f; }
 
 	heat_in = 24.0f + (s_actual_rpm * 0.022f) + (s_load_pct * 0.35f) + (s_fault_active ? 28.0f : 0.0f);
 	cool_out = (s_cooling_on != 0U) ? ((s_temp_c - 22.0f) * 0.25f) : ((s_temp_c - 22.0f) * 0.06f);
@@ -164,7 +158,6 @@ static void step_simulation(void)
 	if (s_temp_c < 20.0f) s_temp_c = 20.0f;
 	if (s_temp_c > 120.0f) s_temp_c = 120.0f;
 
-	/* Record slow real-plant trend at 20 Hz for MONITOR screen */
 	if ((s_tick % 5UL) == 0UL)
 	{
 		s_trend_rpm[s_trend_head] = s_actual_rpm;
@@ -172,20 +165,18 @@ static void step_simulation(void)
 		s_trend_head = (s_trend_head + 1U) % TREND_LEN;
 	}
 
-	/* Sample at full 100 Hz (every 10 ms tick) into the 256-sample FFT ring */
 	if (s_scope_paused == 0U)
 	{
-		float sig1;
-		float sig2;
+		float sig1, sig2;
 		eval_signal_sample(&sig1, &sig2);
 		s_buf_ch1[s_buf_head] = sig1;
 		s_buf_ch2[s_buf_head] = sig2;
 		s_buf_head = (s_buf_head + 1U) & (BUF_LEN - 1U);
 
-		/* Run 256-pt radix-2 FFT + push waterfall row every 4 ticks (25 Hz) */
 		if ((s_tick & 3UL) == 0UL)
 		{
 			PpcDspFft_ComputeAndPush(s_buf_ch1, s_buf_head, 1200.0f, 1U);
+			PpcAiDiag_Infer(PpcDspFft_GetMagDb(), PpcDspFft_GetPeakHz());
 			s_fft_updated = 1U;
 		}
 	}
@@ -208,12 +199,9 @@ static void draw_kv_val_only(ppc_ui_ctx_t *ctx, signed long right_x, signed long
 
 static void render_monitor_screen(ppc_ui_ctx_t *ctx, unsigned char full_redraw)
 {
-	char b1[32];
-	char b2[32];
-	char b3[32];
-	unsigned long temp_col;
-
-	temp_col = (s_temp_c >= 90.0f) ? PPC_COL_RED : ((s_temp_c >= 70.0f) ? PPC_COL_YELLOW : PPC_COL_GREEN);
+	char b1[32], b2[32], b3[32];
+	unsigned long temp_col = (s_temp_c >= 90.0f) ? PPC_COL_RED :
+		((s_temp_c >= 70.0f) ? PPC_COL_YELLOW : PPC_COL_GREEN);
 
 	if (full_redraw != 0U)
 	{
@@ -232,14 +220,8 @@ static void render_monitor_screen(ppc_ui_ctx_t *ctx, unsigned char full_redraw)
 		PpcUi_Card(ctx, 716, 68, 296, 268, "CONTROL");
 		(void)PpcUi_Toggle(ctx, 732, 110, 264, 52, "MOTOR: RUN", "MOTOR: STOP", &s_motor_run, PPC_COL_GREEN);
 		(void)PpcUi_Toggle(ctx, 732, 172, 264, 48, "COOL: ON", "COOL: OFF", &s_cooling_on, PPC_COL_CYAN);
-		if (PpcUi_Button(ctx, 732, 230, 128, 46, "FAULT", PPC_COL_RED) != 0U)
-		{
-			s_fault_active = 1U;
-		}
-		if (PpcUi_Button(ctx, 868, 230, 128, 46, "RESET", PPC_COL_ORANGE) != 0U)
-		{
-			s_fault_active = 0U;
-		}
+		if (PpcUi_Button(ctx, 732, 230, 128, 46, "FAULT", PPC_COL_RED) != 0U) s_fault_active = 1U;
+		if (PpcUi_Button(ctx, 868, 230, 128, 46, "RESET", PPC_COL_ORANGE) != 0U) s_fault_active = 0U;
 		{
 			unsigned long st_bg = (s_fault_active != 0U) ? 0xFF3A1A1AUL :
 				((s_motor_run != 0U) ? 0xFF132D22UL : PPC_COL_SURFACE2);
@@ -258,7 +240,7 @@ static void render_monitor_screen(ppc_ui_ctx_t *ctx, unsigned char full_redraw)
 			PpcHalDisp_IsDirectFbActive() ? PPC_COL_GREEN : PPC_COL_YELLOW);
 		PpcUiFont_DrawText(ctx->fb, ctx->w, ctx->h, 732, 416, "DIRTY", 2UL, PPC_COL_MUTED);
 		PpcUiFont_DrawText(ctx->fb, ctx->w, ctx->h, 732, 442, "BLIT", 2UL, PPC_COL_MUTED);
-		PpcUiFont_DrawText(ctx->fb, ctx->w, ctx->h, 732, 468, "RES", 2UL, PPC_COL_MUTED);
+		PpcUiFont_DrawText(ctx->fb, ctx->w, ctx->h, 732, 468, "WEB", 2UL, PPC_COL_MUTED);
 		PpcUiFont_DrawText(ctx->fb, ctx->w, ctx->h, 732, 494, "FRAME", 2UL, PPC_COL_MUTED);
 		PpcUiFont_DrawText(ctx->fb, ctx->w, ctx->h, 732, 520, "TOUCH", 2UL, PPC_COL_MUTED);
 		PpcUiFont_DrawText(ctx->fb, ctx->w, ctx->h, 732, 546, "CPU", 2UL, PPC_COL_MUTED);
@@ -277,7 +259,6 @@ static void render_monitor_screen(ppc_ui_ctx_t *ctx, unsigned char full_redraw)
 	snprintf(b1, sizeof(b1), "%d", (int)(s_actual_rpm + 0.5f));
 	PpcUi_ArcGauge(ctx, 178, 206, 78, 16, s_actual_rpm, 0.0f, 3000.0f, s_target_rpm,
 		(s_fault_active != 0U) ? PPC_COL_RED : PPC_COL_CYAN, b1, "RPM");
-
 	snprintf(b2, sizeof(b2), "%.1f", s_temp_c);
 	PpcUi_ArcGauge(ctx, 178, 466, 78, 16, s_temp_c, 0.0f, 120.0f, 85.0f, temp_col, b2, "C");
 
@@ -287,10 +268,10 @@ static void render_monitor_screen(ppc_ui_ctx_t *ctx, unsigned char full_redraw)
 	snprintf(b1, sizeof(b1), "%u %%", (unsigned int)PpcHalDisp_GetLastDirtyPct());
 	draw_kv_val_only(ctx, 996, 416, b1, PPC_COL_CYAN);
 	snprintf(b1, sizeof(b1), "%lu.%lu ms",
-		PpcHalDisp_GetLastBlitUs() / 1000UL,
-		(PpcHalDisp_GetLastBlitUs() % 1000UL) / 100UL);
+		PpcHalDisp_GetLastBlitUs() / 1000UL, (PpcHalDisp_GetLastBlitUs() % 1000UL) / 100UL);
 	draw_kv_val_only(ctx, 996, 442, b1, PPC_COL_CYAN);
-	draw_kv_val_only(ctx, 996, 468, "1024x600", PPC_COL_TEXT);
+	draw_kv_val_only(ctx, 996, 468, PpcWebMirror_IsClientActive() ? ":8080 ON" : ":8080 RDY",
+		PpcWebMirror_IsClientActive() ? PPC_COL_CYAN : PPC_COL_TEXT);
 	snprintf(b2, sizeof(b2), "#%lu", s_frame_counter);
 	draw_kv_val_only(ctx, 996, 494, b2, PPC_COL_TEXT);
 	if ((ctx->touch != 0) && (ctx->touch->down != 0U))
@@ -310,12 +291,11 @@ static void render_scope_screen(ppc_ui_ctx_t *ctx, unsigned char full_redraw)
 {
 	char stats[64];
 	unsigned char live = (s_scope_paused == 0U) ? 1U : 0U;
-	float cur_hz;
-	float cur_db;
+	float cur_hz, cur_db;
 	unsigned char touch_in_wf = 0U;
 
 	if ((ctx->touch != 0) && (ctx->touch->down != 0U) &&
-		(PpcUi_HitTest(ctx->touch, 26, 326, 972, 244) != 0U))
+		(PpcUi_HitTest(ctx->touch, 24, 326, 680, 244) != 0U))
 	{
 		touch_in_wf = 1U;
 	}
@@ -326,34 +306,19 @@ static void render_scope_screen(ppc_ui_ctx_t *ctx, unsigned char full_redraw)
 		PpcUi_DrawRoundRect(ctx, 12, 64, 1000, 44, 8, PPC_COL_BORDER);
 
 		if (PpcUi_Toggle(ctx, 20, 71, 86, 30, "LIVE", "HOLD", &live, PPC_COL_GREEN) != 0U)
-		{
 			s_scope_paused = (live != 0U) ? 0U : 1U;
-		}
 		(void)PpcUi_Toggle(ctx, 112, 71, 74, 30, "CH2", "CH2", &s_scope_ch2, PPC_COL_YELLOW);
-
-		if (PpcUi_Button(ctx, 194, 71, 62, 30, "PID",
-			(s_scope_mode == 0U) ? PPC_COL_ORANGE : PPC_COL_BORDER_HI) != 0U)
-		{
+		if (PpcUi_Button(ctx, 194, 71, 62, 30, "PID", (s_scope_mode == 0U) ? PPC_COL_ORANGE : PPC_COL_BORDER_HI) != 0U)
 			s_scope_mode = 0U;
-		}
-		if (PpcUi_Button(ctx, 262, 71, 82, 30, "CHIRP",
-			(s_scope_mode == 1U) ? PPC_COL_ORANGE : PPC_COL_BORDER_HI) != 0U)
-		{
+		if (PpcUi_Button(ctx, 262, 71, 82, 30, "CHIRP", (s_scope_mode == 1U) ? PPC_COL_ORANGE : PPC_COL_BORDER_HI) != 0U)
 			s_scope_mode = 1U;
-		}
-		if (PpcUi_Button(ctx, 350, 71, 82, 30, "RESON",
-			(s_scope_mode == 2U) ? PPC_COL_ORANGE : PPC_COL_BORDER_HI) != 0U)
-		{
+		if (PpcUi_Button(ctx, 350, 71, 82, 30, "RESON", (s_scope_mode == 2U) ? PPC_COL_ORANGE : PPC_COL_BORDER_HI) != 0U)
 			s_scope_mode = 2U;
-		}
-		if (PpcUi_Button(ctx, 438, 71, 82, 30, "NOISE",
-			(s_scope_mode == 3U) ? PPC_COL_ORANGE : PPC_COL_BORDER_HI) != 0U)
-		{
+		if (PpcUi_Button(ctx, 438, 71, 82, 30, "NOISE", (s_scope_mode == 3U) ? PPC_COL_ORANGE : PPC_COL_BORDER_HI) != 0U)
 			s_scope_mode = 3U;
-		}
 
 		PpcUi_Card(ctx, 12, 114, 1000, 166, "OSCILLOSCOPE (100 HZ, 256 SAMPLES)");
-		PpcUi_Card(ctx, 12, 286, 1000, 304, "256-PT FFT & WATERFALL (TAP CURSOR)");
+		PpcUi_Card(ctx, 12, 286, 704, 304, "256-PT FFT & WATERFALL (TAP CURSOR)");
 	}
 	else
 	{
@@ -367,10 +332,11 @@ static void render_scope_screen(ppc_ui_ctx_t *ctx, unsigned char full_redraw)
 
 	if ((full_redraw != 0U) || (s_fft_updated != 0U) || (touch_in_wf != 0U))
 	{
-		PpcUi_RenderFftWaterfall(ctx, 26, 326, 972, 104, 134, &s_cursor_bin, full_redraw);
+		PpcUi_RenderFftWaterfall(ctx, 24, 326, 680, 104, 134, &s_cursor_bin, full_redraw);
+		PpcAiDiag_RenderPanel(ctx, 724, 286, 288, 304, full_redraw);
 		if (full_redraw == 0U)
 		{
-			PpcHalDisp_AddDirtyRect(26, 326, 972, 244);
+			PpcHalDisp_AddDirtyRect(24, 326, 680, 244);
 		}
 		s_fft_updated = 0U;
 	}
@@ -412,7 +378,7 @@ void PpcUiSample_Init(void)
 	s_fault_active = 0U;
 	s_scope_paused = 0U;
 	s_scope_ch2 = 1U;
-	s_scope_mode = 1U; /* CHIRP default so scope & waterfall are alive immediately */
+	s_scope_mode = 1U;
 	s_cursor_bin = 36U;
 
 	s_target_rpm = 1800.0f;
@@ -436,8 +402,13 @@ void PpcUiSample_Init(void)
 	s_breather_skip = 0U;
 	s_full_redraw = 1U;
 	s_fft_updated = 1U;
+	s_prev_direct_fb = 255U;
 	s_buf_head = 0U;
 	s_trend_head = 0U;
+
+	gPpcUi.RequestScreen = 255U;
+	gPpcUi.BackBufferAddr = 0UL;
+	gPpcUi.VcHandle = 0UL;
 
 	for (i = 0U; i < TREND_LEN; i++)
 	{
@@ -446,14 +417,14 @@ void PpcUiSample_Init(void)
 	}
 
 	PpcDspFft_Init();
+	PpcAiDiag_Init();
 	PpcAppTwin3D_Init();
 	PpcAppCtrlLab_Init();
+	PpcAppFluid_Init();
 
-	/* Pre-seed 256 chirp samples + 96 waterfall rows so SCOPE opens full & colorful */
 	for (i = 0U; i < BUF_LEN; i++)
 	{
-		float s1;
-		float s2;
+		float s1, s2;
 		s_sim_phase++;
 		eval_signal_sample(&s1, &s2);
 		s_buf_ch1[i] = s1;
@@ -465,8 +436,7 @@ void PpcUiSample_Init(void)
 		unsigned int k;
 		for (k = 0U; k < 4U; k++)
 		{
-			float s1;
-			float s2;
+			float s1, s2;
 			s_sim_phase++;
 			eval_signal_sample(&s1, &s2);
 			s_buf_ch1[s_buf_head] = s1;
@@ -475,10 +445,13 @@ void PpcUiSample_Init(void)
 		}
 		PpcDspFft_ComputeAndPush(s_buf_ch1, s_buf_head, 1200.0f, 1U);
 	}
+	PpcAiDiag_Infer(PpcDspFft_GetMagDb(), PpcDspFft_GetPeakHz());
 
 	PpcHalDisp_Init();
 	PpcHalTouch_Init();
+	PpcWebMirror_Init();
 	DoomPort_Init();
+	gPpcUi.BackBufferAddr = (unsigned long)PpcHalDisp_GetBackBuffer();
 }
 
 unsigned short PpcUiSample_GetActiveScreen(void)
@@ -501,6 +474,7 @@ void PpcUiSample_Cyclic(void)
 	unsigned long now_ms;
 	unsigned short requested = s_active_screen;
 	unsigned char do_full;
+	unsigned char web_active;
 	ppc_ui_ctx_t ctx;
 	const ppc_touch_state_t *touch;
 
@@ -508,12 +482,30 @@ void PpcUiSample_Cyclic(void)
 	step_simulation();
 	PpcAppTwin3D_Step(0.01f);
 	PpcAppCtrlLab_Step(0.01f);
+	if (s_active_screen == PPC_SCREEN_FLUID)
+	{
+		PpcAppFluid_Step(0.03f);
+	}
 
 	/* Wait 2.5 s after boot for VCVisu, vcpdvnc, and ulVisapiCS initialization */
 	if ((PpcHalDisp_IsArsim() == 0U) && (s_tick < 250UL))
 	{
 		return;
 	}
+
+	PpcWebMirror_Cyclic();
+	web_active = PpcWebMirror_IsClientActive();
+	gPpcUi.WebActive = web_active ? 1 : 0;
+	gPpcUi.WebFrames = PpcWebMirror_GetFrameCount();
+	gPpcUi.BackBufferAddr = (unsigned long)PpcHalDisp_GetBackBuffer();
+	gPpcUi.VcHandle = PpcHalDisp_GetVcHandle();
+
+	if (gPpcUi.RequestScreen < PPC_SCREEN_COUNT)
+	{
+		s_active_screen = gPpcUi.RequestScreen;
+		gPpcUi.RequestScreen = 255U;
+	}
+
 	PpcHalTouch_Poll();
 	touch = PpcHalTouch_GetState();
 
@@ -549,24 +541,18 @@ void PpcUiSample_Cyclic(void)
 				PpcUi_InitContext(&ctx, fb, PPC_LCD_W, PPC_LCD_H, touch);
 				PpcUi_Clear(&ctx, PPC_COL_BG);
 				requested = PpcUi_NavBar(&ctx, s_active_screen, gDoom.Fps,
-					PpcHalDisp_IsDirectFbActive(), PpcHalDisp_GetLastDirtyPct());
+					PpcHalDisp_IsDirectFbActive(), PpcHalDisp_GetLastDirtyPct(), web_active);
 				render_doom_wait_screen(&ctx);
 				(void)PpcHalDisp_PresentFull();
-				if (requested != s_active_screen)
-				{
-					s_active_screen = requested;
-				}
+				if (requested != s_active_screen) s_active_screen = requested;
 			}
 			else if (touch->just_pressed != 0U)
 			{
 				fb = PpcHalDisp_GetBackBuffer();
 				PpcUi_InitContext(&ctx, fb, PPC_LCD_W, PPC_LCD_H, touch);
 				requested = PpcUi_NavBar(&ctx, s_active_screen, gDoom.Fps,
-					PpcHalDisp_IsDirectFbActive(), PpcHalDisp_GetLastDirtyPct());
-				if (requested != s_active_screen)
-				{
-					s_active_screen = requested;
-				}
+					PpcHalDisp_IsDirectFbActive(), PpcHalDisp_GetLastDirtyPct(), web_active);
+				if (requested != s_active_screen) s_active_screen = requested;
 			}
 		}
 		gPpcUi.ActiveScreen = s_active_screen;
@@ -576,7 +562,16 @@ void PpcUiSample_Cyclic(void)
 		return;
 	}
 
-	/* 60 FPS accumulator pacing; breather only if previous frame >= 24 ms */
+	if (s_active_screen == PPC_SCREEN_QUAKE)
+	{
+		/* PrgQuake owns the LCD while ActiveScreen == PPC_SCREEN_QUAKE */
+		gPpcUi.ActiveScreen = s_active_screen;
+		gPpcUi.Fps = gQuake.Fps;
+		gPpcUi.DirectFbActive = gQuake.DirectFbActive;
+		gPpcUi.FrameCounter = gQuake.FrameCounter;
+		return;
+	}
+
 	if (PpcHalDisp_IsArsim() == 0U)
 	{
 		if ((s_breather_skip != 0U) && (touch->just_pressed == 0U))
@@ -589,14 +584,12 @@ void PpcUiSample_Cyclic(void)
 		{
 			return;
 		}
-		if (s_frame_accum >= 50U)
-		{
-			s_frame_accum -= 50U;
-		}
+		if (s_frame_accum >= 50U) s_frame_accum -= 50U;
 	}
 
 	if ((touch->just_pressed != 0U) || (touch->just_released != 0U) ||
-		(s_active_slider != 0) || (PpcHalDisp_WasVncJustConnected() != 0U))
+		(s_active_slider != 0) || (PpcHalDisp_WasVncJustConnected() != 0U) ||
+		(PpcHalDisp_IsDirectFbActive() != s_prev_direct_fb))
 	{
 		s_full_redraw = 1U;
 	}
@@ -614,12 +607,13 @@ void PpcUiSample_Cyclic(void)
 	{
 		PpcUi_Clear(&ctx, PPC_COL_BG);
 		PpcHalDisp_InvalidateDirty();
+		s_prev_direct_fb = PpcHalDisp_IsDirectFbActive();
 		requested = PpcUi_NavBar(&ctx, s_active_screen, s_fps,
-			PpcHalDisp_IsDirectFbActive(), PpcHalDisp_GetLastDirtyPct());
+			s_prev_direct_fb, PpcHalDisp_GetLastDirtyPct(), web_active);
 	}
 	else
 	{
-		PpcUi_NavBarUpdateStats(&ctx, s_fps, PpcHalDisp_GetLastDirtyPct());
+		PpcUi_NavBarUpdateStats(&ctx, s_fps, PpcHalDisp_GetLastDirtyPct(), web_active);
 	}
 
 	switch (s_active_screen)
@@ -635,6 +629,9 @@ void PpcUiSample_Cyclic(void)
 			break;
 		case PPC_SCREEN_CTRL:
 			PpcAppCtrlLab_Render(&ctx, do_full);
+			break;
+		case PPC_SCREEN_FLUID:
+			PpcAppFluid_Render(&ctx, do_full);
 			break;
 		default:
 			render_monitor_screen(&ctx, do_full);
@@ -690,12 +687,17 @@ void PpcUiSample_Cyclic(void)
 	gPpcUi.ScopePeakHz = PpcDspFft_GetPeakHz();
 	gPpcUi.ScopePeakDb = PpcDspFft_GetPeakDb();
 	gPpcUi.ScopeCursorHz = ((float)s_cursor_bin * PPC_FFT_FS_HZ) / (float)PPC_FFT_N;
+	gPpcUi.AiClass = (unsigned short)PpcAiDiag_GetClass();
+	gPpcUi.AiAnomalyPct = (unsigned short)PpcAiDiag_GetAnomalyPct();
+	gPpcUi.AiConfPct = (unsigned short)(PpcAiDiag_GetProb(PpcAiDiag_GetClass()) * 100.0f + 0.5f);
 	PpcAppTwin3D_PublishTelemetry();
 	PpcAppCtrlLab_PublishTelemetry();
+	PpcAppFluid_PublishTelemetry();
 }
 
 void PpcUiSample_Exit(void)
 {
+	PpcWebMirror_Exit();
 	DoomPort_Exit();
 	PpcHalDisp_Exit();
 }

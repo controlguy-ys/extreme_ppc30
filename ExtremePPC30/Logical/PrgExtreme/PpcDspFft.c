@@ -224,6 +224,11 @@ const unsigned char *PpcDspFft_GetPeaks(void)
 	return s_peak_u8;
 }
 
+const float *PpcDspFft_GetMagDb(void)
+{
+	return s_mag_db;
+}
+
 float PpcDspFft_GetPeakHz(void)
 {
 	return s_peak_hz;

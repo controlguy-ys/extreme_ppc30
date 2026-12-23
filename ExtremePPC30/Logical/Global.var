@@ -2,4 +2,5 @@ VAR
 	gPpcUi : PpcUiStatus_typ;
 	gDoom : DoomStatus_typ;
 	gDoomInput : DoomInput_typ;
+	gQuake : QuakeStatus_typ;
 END_VAR

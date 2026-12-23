@@ -9,9 +9,18 @@ The following files inside `ExtremePPC30/Logical/PrgExtreme/` originate from [`d
 - Core engine sources and headers: `am_map.*`, `d_*`, `deh_*`, `doom.*`, `doomdata.h`, `doomdef.*`, `doomfeatures.h`, `doomgeneric.*`, `doomkeys.h`, `doomstat.*`, `doomtype.h`, `dstrings.*`, `dummy.c`, `f_*`, `g_game.*`, `gusconf.h`, `hu_*`, `i_*`, `info.*`, `m_*`, `memio.*`, `mus2mid.h`, `net_*`, `p_*`, `r_*`, `s_sound.*`, `sha1.*`, `sounds.*`, `st_*`, `statdump.*`, `tables.*`, `v_*`, `w_checksum.*`, `w_file.*`, `w_main.*`, `w_merge.h`, `w_wad.*`, `wi_stuff.*`, `z_zone.*`, `config.h`.
 - `w_file_br.c` implements the `wad_file_class_t` interface (`stdc_wad_file`) for Automation Runtime async RAM preloading.
 
-## Game Data (`.wad`) Not Included
+## Upstream `WinQuake` / Quake 1 Source Files
 
-No proprietary or copyrighted DOOM WAD files (for example `doom1.wad` or `doom.wad`) are distributed in this repository. To run the optional **DOOM** sample tab, supply your own legally obtained shareware `doom1.wad` on the target PLC at `USER/Doom/doom1.wad`.
+The core engine files inside `ExtremePPC30/Logical/PrgQuake/` (`cd_null.c`, `chase.c`, `cl_*`, `cmd.*`, `common.*`, `console.*`, `crc.*`, `cvar.*`, `d_*`, `draw.*`, `host.*`, `host_cmd.c`, `keys.*`, `mathlib.*`, `menu.*`, `model.*`, `modelgen.h`, `net_*`, `nonintel.c`, `pr_*`, `progdefs.*`, `progs.h`, `protocol.h`, `quakeasm.h`, `quakedef.h`, `r_*`, `render.h`, `sbar.*`, `screen.*`, `server.h`, `snd_null.c`, `sound.h`, `spritegn.h`, `sv_*`, `sys.h`, `vid.h`, `view.*`, `wad.*`, `world.*`, `zone.*`, `adivtab.h`, `anorms.h`, `anorm_dots.h`, `asm_draw.h`, `asm_i386.h`, `block8.h`, `block16.h`, `bspfile.h`, `cdaudio.h`, `client.h`, `input.h`) originate from [`id-Software/Quake`](https://github.com/id-Software/Quake) (`WinQuake/`) and remain subject to their upstream **GNU General Public License v2.0 (GPL-2.0)** notices preserved inside each source header.
+
+The 4PPC30 platform adapter files in `Logical/PrgQuake/` (`Main.c`, `sys_br.*`, `vid_br.c`, `in_br.c`, `PpcUiFont.*`) integrate the engine with B&R Automation Runtime, `FileIO`, `VISAPI`, and the shared display/touch interface.
+
+## Game Data (`.wad`, `.pak`) Not Included
+
+No proprietary or copyrighted DOOM WAD files (for example `doom1.wad` or `doom.wad`) or Quake PAK files (for example `pak0.pak` or `pak1.pak`) are distributed in this repository. To run the optional **DOOM** and **QUAKE** sample tabs, supply your own legally obtained shareware data on the target PLC at:
+
+- `USER/Doom/doom1.wad`
+- `USER/Quake/id1/pak0.pak`
 
 ## B&R Automation Studio Libraries
 
@@ -19,4 +28,4 @@ Standard B&R Automation Studio library descriptors (`AsBrStr`, `AsIecCon`, `AsIO
 
 ## Trademark Disclaimer
 
-B&R, Automation Studio, Automation Runtime, Power Panel, and Visual Components are trademarks of B&R Industrial Automation GmbH / ABB. DOOM is a trademark of id Software LLC. This repository is an unofficial R&D demonstration with no affiliation or endorsement.
+B&R, Automation Studio, Automation Runtime, Power Panel, and Visual Components are trademarks of B&R Industrial Automation GmbH / ABB. DOOM and Quake are trademarks of id Software LLC. This repository is an unofficial R&D demonstration with no affiliation or endorsement.

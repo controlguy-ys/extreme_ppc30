@@ -719,6 +719,7 @@ static unsigned short try_direct_hwfb_present_scale3(const unsigned char *src,
 
 	if (is_full != 0U)
 	{
+		unsigned long *wb = gPpcUi.WebActive ? PpcHalDisp_GetBackBuffer() : 0;
 		for (y = 0UL; y < DOOM_LCD_H; y++)
 		{
 			unsigned long *hrow = tgt.pHwFB + (y * DOOM_LCD_W);
@@ -729,6 +730,12 @@ static unsigned short try_direct_hwfb_present_scale3(const unsigned char *src,
 				unsigned long *vrow = tgt.pVncFB + (y * DOOM_LCD_W);
 				memset(vrow, 0, 32UL * sizeof(unsigned long));
 				memset(vrow + 992UL, 0, 32UL * sizeof(unsigned long));
+			}
+			if (wb != 0)
+			{
+				unsigned long *wrow = wb + (y * DOOM_LCD_W);
+				memset(wrow, 0, 32UL * sizeof(unsigned long));
+				memset(wrow + 992UL, 0, 32UL * sizeof(unsigned long));
 			}
 		}
 	}
@@ -823,6 +830,13 @@ static unsigned short try_direct_hwfb_present_scale3(const unsigned char *src,
 				PpcHalDisp_FastBurstCopy64(v0 + DOOM_LCD_W + span_off_px, sp_buf, span_bytes);
 				PpcHalDisp_FastBurstCopy64(v0 + (DOOM_LCD_W * 2UL) + span_off_px, sp_buf, span_bytes);
 			}
+			if (gPpcUi.WebActive != 0)
+			{
+				unsigned long *w0 = PpcHalDisp_GetBackBuffer() + dy_base;
+				PpcHalDisp_FastBurstCopy64(w0 + span_off_px, sp_buf, span_bytes);
+				PpcHalDisp_FastBurstCopy64(w0 + DOOM_LCD_W + span_off_px, sp_buf, span_bytes);
+				PpcHalDisp_FastBurstCopy64(w0 + (DOOM_LCD_W * 2UL) + span_off_px, sp_buf, span_bytes);
+			}
 		}
 		memcpy(prow, srow, DOOM_SRC_W);
 	}
@@ -834,11 +848,19 @@ static unsigned short try_direct_hwfb_present_scale3(const unsigned char *src,
 		{
 			draw_touch_overlay_frames(tgt.pVncFB, DOOM_LCD_W, DOOM_LCD_H, swap_rb, vis_mask, pad_vis);
 		}
+		if (gPpcUi.WebActive != 0)
+		{
+			draw_touch_overlay_frames(PpcHalDisp_GetBackBuffer(), DOOM_LCD_W, DOOM_LCD_H, swap_rb, vis_mask, pad_vis);
+		}
 	}
 	draw_br_ppc30_badge(tgt.pHwFB, DOOM_LCD_W, DOOM_LCD_H, 3U, swap_rb);
 	if ((tgt.vnc_connected != 0U) && (tgt.pVncFB != 0))
 	{
 		draw_br_ppc30_badge(tgt.pVncFB, DOOM_LCD_W, DOOM_LCD_H, 3U, swap_rb);
+	}
+	if (gPpcUi.WebActive != 0)
+	{
+		draw_br_ppc30_badge(PpcHalDisp_GetBackBuffer(), DOOM_LCD_W, DOOM_LCD_H, 3U, swap_rb);
 	}
 
 	if ((tgt.vnc_connected != 0U) && ((any_changed != 0U) || (ovr_changed != 0U)) && (tgt.vnc_drv != 0) && (tgt.vnc_node != 0))

@@ -34,6 +34,27 @@ TYPE
 		CtrlAngle2Deg : REAL;
 		CtrlCartX : REAL;
 		CtrlForceN : REAL;
+		AiClass : UINT;
+		AiAnomalyPct : UINT;
+		AiConfPct : UINT;
+		FluidMaxVel : REAL;
+		WebActive : BOOL;
+		WebFrames : UDINT;
+		BackBufferAddr : UDINT;
+		VcHandle : UDINT;
+		RequestScreen : UINT;
+	END_STRUCT;
+
+	QuakeStatus_typ : STRUCT
+		State : UINT;
+		Fps : UINT;
+		LastFrameUs : UDINT;
+		FrameCounter : UDINT;
+		PakLoaded : BOOL;
+		DirectFbActive : BOOL;
+		PakPreloadBytes : UDINT;
+		PakFileLength : UDINT;
+		StatusText : STRING[127];
 	END_STRUCT;
 
 	DoomStatus_typ : STRUCT

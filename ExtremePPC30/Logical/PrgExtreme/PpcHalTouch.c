@@ -16,7 +16,13 @@
 static ppc_touch_state_t s_state;
 static TouchAction s_raw_action;
 static unsigned char s_pending = 0U;
-static unsigned long s_poll_div = 0UL;
+
+/* Remote HTML5 Web Mirror pointer injection state */
+static unsigned char s_rem_active = 0U;
+static unsigned char s_rem_down = 0U;
+static signed short s_rem_x = 0;
+static signed short s_rem_y = 0;
+static unsigned int s_rem_last_ms = 0U;
 
 void PpcHalTouch_Init(void)
 {
@@ -33,7 +39,11 @@ void PpcHalTouch_Init(void)
 	s_raw_action.y = 0UL;
 	s_raw_action.x = 0UL;
 	s_pending = 0U;
-	s_poll_div = 0UL;
+	s_rem_active = 0U;
+	s_rem_down = 0U;
+	s_rem_x = 0;
+	s_rem_y = 0;
+	s_rem_last_ms = 0U;
 	gPpcUi.TouchActive = 0;
 	gPpcUi.TouchX = 0U;
 	gPpcUi.TouchY = 0U;
@@ -45,6 +55,19 @@ void PpcHalTouch_ResetEdges(void)
 	s_state.just_released = 0U;
 }
 
+void PpcHalTouch_InjectRemote(signed short x, signed short y, unsigned char down)
+{
+	if (x < 0) x = 0;
+	if (x >= (signed short)PPC_LCD_W) x = (signed short)PPC_LCD_W - 1;
+	if (y < 0) y = 0;
+	if (y >= (signed short)PPC_LCD_H) y = (signed short)PPC_LCD_H - 1;
+	s_rem_x = x;
+	s_rem_y = y;
+	s_rem_down = (down != 0U) ? 1U : 0U;
+	s_rem_active = 1U;
+	s_rem_last_ms = (unsigned int)clock_ms();
+}
+
 void PpcHalTouch_Poll(void)
 {
 	VCHANDLE vc_handle;
@@ -53,15 +76,46 @@ void PpcHalTouch_Poll(void)
 	unsigned char now_down;
 	signed short nx;
 	signed short ny;
+	unsigned int now_ms = (unsigned int)clock_ms();
 
 	/* Clear one-shot edges every cyclic tick */
 	s_state.just_pressed = 0U;
 	s_state.just_released = 0U;
 
-	s_poll_div++;
-	if ((s_pending == 0U) && ((s_poll_div % 2UL) != 0UL))
+	/* Remote web mirror pointer takes priority while active (1.5 s watchdog release) */
+	if (s_rem_active != 0U)
 	{
-		return;
+		if ((now_ms - s_rem_last_ms) >= 1500U)
+		{
+			s_rem_down = 0U;
+			s_rem_active = 0U;
+		}
+		else
+		{
+			nx = s_rem_x;
+			ny = s_rem_y;
+			now_down = s_rem_down;
+			s_state.prev_x = s_state.x;
+			s_state.prev_y = s_state.y;
+			s_state.x = nx;
+			s_state.y = ny;
+			s_state.down = now_down;
+			if ((now_down != 0U) && (was_down == 0U))
+			{
+				s_state.just_pressed = 1U;
+				s_state.press_x = nx;
+				s_state.press_y = ny;
+			}
+			else if ((now_down == 0U) && (was_down != 0U))
+			{
+				s_state.just_released = 1U;
+				s_rem_active = 0U;
+			}
+			gPpcUi.TouchActive = now_down ? 1 : 0;
+			gPpcUi.TouchX = (unsigned short)nx;
+			gPpcUi.TouchY = (unsigned short)ny;
+			return;
+		}
 	}
 
 	vc_handle = (VCHANDLE)PpcHalDisp_GetVcHandle();

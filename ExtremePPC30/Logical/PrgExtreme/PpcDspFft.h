@@ -18,6 +18,7 @@ void PpcDspFft_ComputeAndPush(const float *ring256, unsigned int head,
 
 const unsigned char *PpcDspFft_GetSpectrum(void);
 const unsigned char *PpcDspFft_GetPeaks(void);
+const float *PpcDspFft_GetMagDb(void);
 float PpcDspFft_GetPeakHz(void);
 float PpcDspFft_GetPeakDb(void);
 float PpcDspFft_GetBinDb(unsigned int bin);

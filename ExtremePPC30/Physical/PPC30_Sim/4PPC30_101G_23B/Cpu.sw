@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <?AutomationStudio FileVersion="4.9"?>
 <SwConfiguration CpuAddress="SL1" xmlns="http://br-automation.co.at/AS/SwConfiguration">
   <TaskClass Name="Cyclic#1" />
@@ -10,6 +10,7 @@
   <TaskClass Name="Cyclic#7" />
   <TaskClass Name="Cyclic#8">
     <Task Name="PrgExtreme" Source="PrgExtreme.prg" Memory="UserROM" Language="ANSIC" Debugging="false" BuildOptions="-O3 -fno-strict-aliasing" />
+    <Task Name="PrgQuake" Source="PrgQuake.prg" Memory="UserROM" Language="ANSIC" Debugging="false" BuildOptions="-O3 -fno-strict-aliasing -fcommon -Wno-unused-but-set-variable -Wno-unused-variable -Wno-misleading-indentation -Wno-format-overflow -Wno-dangling-else -Wno-pointer-sign -Wno-maybe-uninitialized -Wno-array-parameter -Wno-stringop-overflow" />
   </TaskClass>
   <DataObjects />
   <NcDataObjects />
